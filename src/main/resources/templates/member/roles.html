@@ -15,11 +15,11 @@
   <main class="ad-page" id="main-content">
     <p class="ad-crumb">Administration / Roles &amp; permissions</p>
     <h1>Roles &amp; permissions</h1>
-    <p class="ad-intro">Compare access to the functions currently available in booknet.</p>
-    <p class="ad-meta" id="permission-scope">Allowed reflects the page and action access rules, using each role's current permissions. Personal records remain limited to their owner. Account status, card validity and transaction conditions still apply. Guest is public access without an account.</p>
+    <p class="ad-intro">Compare the main access areas in booknet.</p>
+    <p class="ad-meta" id="permission-scope">Allowed means the role can use this area within the scope shown. Member records stay personal; staff actions require their specific permissions and library conditions. Guest can browse without an account.</p>
     <div class="ad-table-wrap ad-comparison">
       <table aria-describedby="permission-scope">
-        <thead><tr><th scope="col">FUNCTION &amp; ACCESS SCOPE</th><th scope="col" th:each="role : ${roles}" th:text="${role.name}"></th></tr></thead>
+        <thead><tr><th scope="col">ACCESS AREA</th><th scope="col" th:each="role : ${roles}" th:text="${role.name}"></th></tr></thead>
         <tbody>
           <tr th:each="permission : ${comparisons}">
             <th scope="row"><strong th:text="${permission.label}"></strong><small th:text="${permission.detail}"></small></th>

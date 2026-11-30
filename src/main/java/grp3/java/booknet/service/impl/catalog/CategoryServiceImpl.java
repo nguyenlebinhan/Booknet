@@ -30,12 +30,6 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Category> listCategories(Pageable pageable) {
-        return categories.findAll(pageable);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public Page<Category> searchCategories(String name, Pageable pageable) {
         String searchTerm = name == null ? "" : name.trim();
         return searchTerm.isEmpty()

@@ -8,10 +8,19 @@
   const panelWindow = document.getElementById('ai-window');
   const launch = document.getElementById('ai-launch');
   const status = document.getElementById('ai-loading');
+  const quotaNotice = document.getElementById('ai-quota-notice');
   let busy = false;
   let loading = false;
 
   const find = (selector) => panelWindow.querySelector(selector);
+
+  function showQuota(page) {
+    const updated = page.getElementById('ai-quota-notice');
+    quotaNotice.replaceChildren(...(updated ? updated.childNodes : []));
+    quotaNotice.dataset.active = String(Boolean(updated && !updated.hidden));
+    quotaNotice.hidden = panelWindow.hidden || quotaNotice.dataset.active !== 'true';
+    widget.classList.toggle('has-quota-notice', !quotaNotice.hidden);
+  }
 
   function remember(open) {
     try {
@@ -42,7 +51,7 @@
   }
 
   async function readPage(options) {
-    const response = await fetch(url, options);
+    const response = await fetch(url, { ...options, cache: 'no-store' });
     // 403: the session ended, so the form's security token is out of date.
     if (!response.ok) throw new Error(response.status === 403 ? 'expired' : 'failed');
     const page = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -61,7 +70,9 @@
       status.textContent = 'Opening the assistant…';
     }
     try {
-      const panel = (await readPage({})).getElementById('ai-panel');
+      const page = await readPage({});
+      const panel = page.getElementById('ai-panel');
+      showQuota(page);
       panel.querySelector('#ai-close').hidden = false;
       if (old) old.remove();
       panelWindow.append(panel);
@@ -78,6 +89,8 @@
 
   async function open(focus) {
     panelWindow.hidden = false;
+    quotaNotice.hidden = quotaNotice.dataset.active !== 'true';
+    widget.classList.toggle('has-quota-notice', !quotaNotice.hidden);
     launch.setAttribute('aria-expanded', 'true');
     remember(true);
     if (!find('#ai-panel')) await load();
@@ -87,6 +100,8 @@
 
   function close() {
     panelWindow.hidden = true;
+    quotaNotice.hidden = true;
+    widget.classList.remove('has-quota-notice');
     launch.setAttribute('aria-expanded', 'false');
     remember(false);
     launch.focus({ preventScroll: true });
@@ -108,13 +123,15 @@
 
   // Takes the conversation, error and guest allowance from the page the server returned.
   function showPage(page, message) {
+    showQuota(page);
+    const help = find('#ai-help');
+    const updatedHelp = page.getElementById('ai-help');
+    help.replaceChildren(...updatedHelp.childNodes);
+    help.hidden = updatedHelp.hidden;
     find('#ai-messages').replaceChildren(...page.getElementById('ai-messages').childNodes);
     const error = page.getElementById('ai-error');
     showError(error.hidden ? '' : error.textContent);
-    if (error.hidden && message !== null) find('#ai-message').value = '';
-    const allowance = find('#ai-allowance');
-    const updated = page.getElementById('ai-allowance');
-    if (allowance && updated) allowance.textContent = updated.textContent;
+    if (error.hidden && message !== null) find('#ai-message').value = page.getElementById('ai-message').value;
     showLatest();
   }
 

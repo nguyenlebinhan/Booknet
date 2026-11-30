@@ -183,7 +183,7 @@ class AdminDashboardControllerTests {
                 .andExpect(content().string(containsString("Admin dashboard")))
                 .andExpect(content().string(containsString("href=\"/staff/dashboard\"")))
                 .andExpect(content().string(containsString("href=\"/staff/members\"")))
-                .andExpect(content().string(containsString("href=\"/admin/categories\"")))
+                .andExpect(content().string(not(containsString("href=\"/admin/categories\""))))
                 .andExpect(content().string(containsString("href=\"/admin/authors\"")))
                 .andExpect(content().string(not(containsString("href=\"/admin/users\""))))
                 .andExpect(content().string(not(containsString("href=\"/admin/dashboard\""))));

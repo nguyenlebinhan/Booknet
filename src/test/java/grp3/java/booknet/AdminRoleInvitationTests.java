@@ -39,7 +39,7 @@ class AdminRoleInvitationTests {
  assertThat(html).contains("class=\"admin-sidebar\"", "href=\"/admin/users\"", "href=\"/admin/roles\"");
  if(path.startsWith("/admin/roles")) assertThat(html).contains("aria-current=\"page\"");
  if(path.equals("/admin/roles")) {
- assertThat(html).contains("Guest","FUNCTION &amp; ACCESS SCOPE","Submit a borrowing request","Allowed","Not allowed");
+ assertThat(html).contains("Guest","ACCESS AREA","Catalog management","Loans and returns","Allowed","Not allowed");
  assertThat(html).doesNotContain("View roles</a>","View audit log</a>","Recent role activity","id=\"activity\"","/admin/roles/select");
  assertThat(html).doesNotContainPattern("<td[^>]*>\\s*(Own|All members|Partial)\\s*</td>");
  }

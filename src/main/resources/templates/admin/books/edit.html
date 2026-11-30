@@ -133,7 +133,7 @@
                 </div>
                 <p class="category-picker-status" data-category-status role="status" aria-live="polite"></p>
               </div>
-              <a class="category-manage-link" th:href="@{/admin/categories}" target="_blank" rel="noopener">Manage categories / Add category</a>
+              <a class="category-manage-link" th:href="@{/admin/categories/create}" target="_blank" rel="noopener">Add category</a>
               <small class="field-error" th:if="${#fields.hasErrors('categoryIds')}" th:errors="*{categoryIds}"></small>
             </div>
             <div class="form-field">

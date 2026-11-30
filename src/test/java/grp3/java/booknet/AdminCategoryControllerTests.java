@@ -10,12 +10,10 @@ import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,7 +33,7 @@ class AdminCategoryControllerTests {
 
     @Test
     @WithMockUser(roles = "LIBRARIAN")
-    void librarianCanCreateCategoryAndIsRedirectedToCategoryList() throws Exception {
+    void librarianCanCreateCategoryAndSeeItInCatalog() throws Exception {
         Category parent = categories.save(Category.builder().name("Fiction").build());
 
         mockMvc.perform(post("/admin/categories/create")
@@ -43,21 +41,14 @@ class AdminCategoryControllerTests {
                         .param("name", "  Mystery  ")
                         .param("parentId", parent.getId().toString()))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/categories"))
+                .andExpect(redirectedUrl("/catalog"))
                 .andExpect(flash().attributeExists("successMessage"));
 
-        categories.save(Category.builder().name("Fantasy").parent(parent).build());
-
-        MvcResult result = mockMvc.perform(get("/admin/categories"))
+        mockMvc.perform(get("/catalog"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("admin/categories/index"))
-                .andReturn();
-
-        String html = result.getResponse().getContentAsString();
-        assertEquals(1, StringUtils.countOccurrencesOf(html, "<strong>Fiction</strong>"));
-        assertEquals(1, StringUtils.countOccurrencesOf(html, "<strong>Mystery</strong>"));
-        assertEquals(1, StringUtils.countOccurrencesOf(html, "<strong>Fantasy</strong>"));
-        assertEquals(2, StringUtils.countOccurrencesOf(html, "data-depth=\"1\""));
+                .andExpect(view().name("catalog/index"))
+                .andExpect(content().string(containsString("Mystery")))
+                .andExpect(content().string(containsString("href=\"/admin/categories/create\"")));
     }
 
     @Test
@@ -109,27 +100,28 @@ class AdminCategoryControllerTests {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void categoryListUsesServerSidePagination() throws Exception {
-        for (int index = 0; index < 25; index++) {
-            categories.save(Category.builder().name("Pagination category " + index).build());
-        }
+    void oldCategoryListRedirectsToCatalog() throws Exception {
+        mockMvc.perform(get("/admin/categories"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/catalog"));
+    }
 
-        MvcResult firstPageResult = mockMvc.perform(get("/admin/categories").param("page", "0"))
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void createCategoryPageReturnsToCatalog() throws Exception {
+        mockMvc.perform(get("/admin/categories/create"))
                 .andExpect(status().isOk())
-                .andReturn();
-        org.springframework.data.domain.Page<?> firstPage =
-                (org.springframework.data.domain.Page<?>) firstPageResult.getModelAndView().getModel().get("categoriesPage");
-        assertEquals(20, firstPage.getNumberOfElements());
-        assertTrue(firstPage.getTotalElements() >= 25);
-        assertTrue(firstPageResult.getResponse().getContentAsString().contains("Page 1 of"));
+                .andExpect(view().name("admin/categories/create"))
+                .andExpect(content().string(containsString("href=\"/catalog\"")))
+                .andExpect(content().string(containsString("name=\"_csrf\"")));
+    }
 
-        MvcResult secondPageResult = mockMvc.perform(get("/admin/categories").param("page", "1"))
+    @Test
+    @WithMockUser(roles = "MEMBER")
+    void memberCatalogDoesNotShowAddCategory() throws Exception {
+        mockMvc.perform(get("/catalog"))
                 .andExpect(status().isOk())
-                .andReturn();
-        org.springframework.data.domain.Page<?> secondPage =
-                (org.springframework.data.domain.Page<?>) secondPageResult.getModelAndView().getModel().get("categoriesPage");
-        assertTrue(secondPage.getNumberOfElements() > 0);
-        assertTrue(secondPage.getNumber() > firstPage.getNumber());
+                .andExpect(content().string(not(containsString("href=\"/admin/categories/create\""))));
     }
 
     @Test

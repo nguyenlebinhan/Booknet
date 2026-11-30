@@ -12,6 +12,7 @@ import lombok.experimental.SuperBuilder;
         uniqueConstraints = @UniqueConstraint(name = "uk_book_rating_user_book", columnNames = {"user_id", "book_id"}),
         indexes = {
                 @Index(name = "idx_rating_book", columnList = "book_id"),
+                @Index(name = "idx_rating_book_created_id", columnList = "book_id, created_at DESC, id DESC"),
                 @Index(name = "idx_rating_user", columnList = "user_id")
         }
 )

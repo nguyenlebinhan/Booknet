@@ -5,6 +5,7 @@
      conversation from /assistant when the bubble is opened. -->
 <div class="ai-widget" id="ai-widget" th:fragment="widget" sec:authorize="isAnonymous() or (hasAnyRole('USER', 'MEMBER') and !hasAnyRole('ADMIN', 'LIBRARIAN'))" th:unless="${activePage == 'assistant'}" th:attr="data-url=@{/assistant}">
   <link rel="stylesheet" th:href="@{/css/pages/assistant.css}">
+  <aside id="ai-quota-notice" class="ai-quota-notice" role="status" hidden></aside>
   <div class="ai-window" id="ai-window" role="dialog" aria-label="AI assistant" hidden>
     <p class="ai-loading" id="ai-loading" role="status">Opening the assistant…</p>
   </div>
@@ -12,7 +13,7 @@
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-2.8A7.5 7.5 0 1 1 20 11.5z"/><path d="M12.5 7.8l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z"/></svg>
   </button>
   <noscript><a class="ai-launch" th:href="@{/assistant}" aria-label="AI assistant">AI</a></noscript>
-  <script th:src="@{/js/assistant.js}" defer></script>
+  <script th:src="@{/js/assistant.js(v='20261130-quota')}" defer></script>
 </div>
 </body>
 </html>

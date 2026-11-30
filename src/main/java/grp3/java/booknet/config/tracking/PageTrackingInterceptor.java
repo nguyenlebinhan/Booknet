@@ -186,8 +186,6 @@ public class PageTrackingInterceptor implements HandlerInterceptor {
                 return "Roles & Permissions";
             case "/admin/books":
                 return "Book Management";
-            case "/admin/categories":
-                return "Category Management";
             case "/admin/authors":
                 return "Author Management";
             case "/account":

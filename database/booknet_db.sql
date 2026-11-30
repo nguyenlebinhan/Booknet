@@ -533,6 +533,7 @@ CREATE TABLE `book_ratings` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_book_rating_user_book` (`user_id`,`book_id`),
   KEY `idx_rating_book` (`book_id`),
+  KEY `idx_rating_book_created_id` (`book_id`,`created_at` DESC,`id` DESC),
   KEY `idx_rating_user` (`user_id`),
   CONSTRAINT `fk_rating_book` FOREIGN KEY (`book_id`) REFERENCES `books` (`id`),
   CONSTRAINT `fk_rating_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)

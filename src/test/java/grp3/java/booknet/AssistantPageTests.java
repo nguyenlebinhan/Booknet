@@ -85,7 +85,7 @@ class AssistantPageTests {
                     .doesNotContain(">AI assistant</a>");
         }
         CustomUserDetails staff = new CustomUserDetails(account("bubble-staff@example.com", UserRole.ROLE_LIBRARIAN));
-        for (String path : List.of("/catalog", "/staff/loans", "/admin/categories")) {
+        for (String path : List.of("/catalog", "/staff/loans", "/admin/categories/create")) {
             assertThat(html(get(path).with(user(staff)))).as(path).doesNotContain("id=\"ai-widget\"", "/js/assistant.js")
                     .containsOnlyOnce("class=\"admin-sidebar\"");
         }
@@ -156,7 +156,7 @@ class AssistantPageTests {
         }
         String refused = mvc.perform(from(post("/assistant")).with(csrf()).session(session).param("message", "My sixth question"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(refused).contains("You have used today&#39;s 5 guest questions. Sign in to keep asking",
+        assertThat(refused).contains("Daily guest limit reached", "free questions for today.", "href=\"/login\"",
                 "My sixth question", "0 of 5 guest questions left today");
         verify(gemini, times(5)).ask(anyString(), any(), anyString());
 

@@ -32,6 +32,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -146,6 +148,16 @@ class FavoriteBookFlowTests {
     void memberCanToggleFavorite() throws Exception {
         MockHttpSession session = loginMember();
 
+        String catalogHtml = mockMvc.perform(get("/catalog").session(session))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int filterFormStart = catalogHtml.indexOf("id=\"catalogFilterForm\"");
+        int favoriteFormStart = catalogHtml.indexOf("class=\"book-fav-form\"");
+        assertThat(filterFormStart).isGreaterThanOrEqualTo(0);
+        assertThat(favoriteFormStart).isGreaterThan(filterFormStart);
+        assertThat(catalogHtml.indexOf("</form>", filterFormStart)).isLessThan(favoriteFormStart);
+        assertThat(catalogHtml).contains("form=\"catalogFilterForm\"");
+
         // 1. Toggle add
         mockMvc.perform(post("/member/favorites/" + book.getId() + "/toggle")
                         .session(session)
@@ -194,10 +206,25 @@ class FavoriteBookFlowTests {
 
         assertThat(favoriteBookRepository.count()).isEqualTo(1);
 
-        // Remove from my-books
+        // Submit the CSRF token rendered in the actual Remove form.
+        String html = mockMvc.perform(get("/member/my-books")
+                        .session(session)
+                        .param("tab", "favorites"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String removeAction = "action=\"/member/favorites/" + book.getId() + "/remove\"";
+        int removeFormStart = html.indexOf(removeAction);
+        assertThat(removeFormStart).isGreaterThanOrEqualTo(0);
+        String removeForm = html.substring(removeFormStart, html.indexOf("</form>", removeFormStart));
+        Matcher csrfToken = Pattern.compile("name=\"_csrf\"[^>]*value=\"([^\"]+)\"")
+                .matcher(removeForm);
+        assertThat(csrfToken.find()).isTrue();
+        assertThat(html.indexOf("</form>", html.indexOf("id=\"favoritesLoanForm\"")))
+                .isLessThan(removeFormStart);
+
         mockMvc.perform(post("/member/favorites/" + book.getId() + "/remove")
                         .session(session)
-                        .with(csrf()))
+                        .param("_csrf", csrfToken.group(1)))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/member/my-books?tab=favorites"));
 

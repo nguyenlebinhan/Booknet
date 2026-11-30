@@ -276,14 +276,15 @@
       <!-- Tab Content 2: Saved Favorites -->
       <div th:if="${activeTab == 'favorites'}">
         <!-- Batch Actions Toolbar when favorites exist -->
-        <form id="favoritesLoanForm" th:action="@{/loans/confirm}" method="get">
+        <form id="favoritesLoanForm" th:action="@{/loans/confirm}" method="get"></form>
+        <div>
           <div th:if="${not #lists.isEmpty(view.favoriteBooks)}" class="favorites-toolbar">
             <div class="favorites-toolbar-info">
               <span>Remaining loan allowance: <strong th:text="${view.maxAllowedLoans - view.activeLoansCount}">5</strong> of <span th:text="${view.maxAllowedLoans}">5</span> books</span>
             </div>
             <div class="favorites-toolbar-actions">
               <button type="button" id="btnSelectAllFavs" class="btn-action-renew" style="padding: 6px 12px; font-size: 12px;">Select all available</button>
-              <button type="submit" id="btnRequestSelected" class="btn-action-return" style="display: inline-flex; align-items: center; gap: 6px;">
+              <button type="submit" form="favoritesLoanForm" id="btnRequestSelected" class="btn-action-return" style="display: inline-flex; align-items: center; gap: 6px;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
                   <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
@@ -319,6 +320,7 @@
                            type="checkbox"
                            name="bookId"
                            th:value="${fav.bookId}"
+                           form="favoritesLoanForm"
                            class="fav-book-checkbox"
                            style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--bn-forest);">
                     <input th:unless="${fav.onShelf}"
@@ -371,12 +373,9 @@
                         </a>
 
                         <!-- Nút xóa khỏi danh sách yêu thích -->
-                        <button type="submit"
-                                th:formaction="@{/member/favorites/{id}/remove(id=${fav.bookId})}"
-                                formmethod="post"
-                                class="btn-action-remove">
-                          Remove
-                        </button>
+                        <form th:action="@{/member/favorites/{id}/remove(id=${fav.bookId})}" method="post">
+                          <button type="submit" class="btn-action-remove">Remove</button>
+                        </form>
                       </div>
                     </div>
                   </td>
@@ -384,7 +383,7 @@
               </tbody>
             </table>
           </div>
-        </form>
+        </div>
       </div>
 
       <!-- Tab Content 3: Loan History Table -->

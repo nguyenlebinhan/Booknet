@@ -12,12 +12,19 @@
 .ai-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Below the page dialogs, which start at 100. */
-.ai-widget { position: fixed; right: 0; bottom: 0; z-index: 90; width: 0; height: 0; }
+.ai-widget { position: fixed; right: 24px; bottom: 94px; z-index: 90; display: flex; flex-direction: column; gap: 12px; width: 360px; }
 .ai-launch { position: fixed; right: 24px; bottom: 24px; z-index: 90; display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; padding: 0; border: 2px solid var(--bn-surface); border-radius: 50%; background: var(--bn-forest); box-shadow: 0 6px 20px #202e2840; color: #fff; text-decoration: none; cursor: pointer; }
 .ai-widget a.ai-launch { color: #fff; }
 .ai-launch:hover { background: var(--bn-forest-hover); }
-.ai-window { position: fixed; right: 24px; bottom: 94px; z-index: 90; display: flex; flex-direction: column; width: 390px; height: min(620px, 100vh - 118px); overflow: hidden; border: 1px solid var(--bn-line); border-radius: 14px; background: var(--bn-surface); box-shadow: 0 14px 44px #202e2833; }
+.ai-window { order: 1; display: flex; flex-direction: column; width: 100%; height: min(500px, 100dvh - 118px); overflow: hidden; border: 1px solid var(--bn-line); border-radius: 14px; background: var(--bn-surface); box-shadow: 0 14px 44px #202e2833; box-sizing: border-box; }
 .ai-loading { margin: 0; padding: 28px; color: var(--bn-muted); font-size: 14px; }
+.ai-quota-notice { padding: 12px 16px; border: 1px solid var(--bn-line); border-radius: 10px; background: var(--bn-sage); color: var(--bn-forest); font-size: 13px; line-height: 1.5; }
+.ai-quota-notice strong { display: block; margin-bottom: 4px; }
+.ai-quota-notice p { margin: 0; }
+.ai-quota-notice a { font-weight: 600; text-decoration: underline; }
+.ai-page .ai-quota-notice { margin-bottom: 14px; }
+.ai-widget .ai-quota-notice { order: 2; box-sizing: border-box; box-shadow: 0 6px 20px #202e2820; }
+.ai-widget.has-quota-notice .ai-window { height: min(500px, 100dvh - 250px); }
 
 .ai-page { width: min(100% - 32px, 760px); margin: 0 auto; padding: 28px 0 64px; }
 .ai-page .ai-chat { border: 1px solid var(--bn-line); border-radius: 14px; overflow: hidden; }
@@ -83,8 +90,7 @@
 .ai-help { margin: 8px 0 0; color: var(--bn-muted); font-size: 11px; line-height: 1.45; }
 
 @media (max-width: 600px) {
-  .ai-window { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; }
-  .ai-window:not([hidden]) + .ai-launch { display: none; }
+  .ai-widget { right: 12px; bottom: 86px; width: min(360px, calc(100% - 24px)); }
   .ai-launch { right: 16px; bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
   .ai-input textarea { font-size: 16px; }
 }

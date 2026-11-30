@@ -121,6 +121,43 @@ class BookRatingTests {
     }
 
     @Test
+    void reviewsArePagedAndRemainExpandedWhenChangingPage() throws Exception {
+        java.time.LocalDateTime sameTime = java.time.LocalDateTime.of(2026, 11, 1, 12, 0);
+        java.util.List<Long> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            User reader = userRepository.save(User.builder().fullName("Paging reader " + i)
+                    .email("paging" + i + "@booknet.test").role(UserRole.ROLE_USER)
+                    .provider(AuthProvider.LOCAL).status(UserStatus.ACTIVE).enabled(true).build());
+            BookRating rating = BookRating.builder().book(book).user(reader).rating(4).comment("Page review " + i).build();
+            rating.setCreatedAt(sameTime);
+            ids.add(bookRatingRepository.saveAndFlush(rating).getId());
+        }
+        var first = mockMvc.perform(get("/catalog/" + book.getId()))
+                .andExpect(status().isOk()).andReturn();
+        var firstPage = (org.springframework.data.domain.Page<?>) first.getModelAndView().getModel().get("reviewsPage");
+        assertThat(firstPage.getTotalElements()).isEqualTo(7);
+        assertThat(firstPage.getContent()).hasSize(5);
+        assertThat(((grp3.java.booknet.dto.catalog.BookRatingDto) firstPage.getContent().getFirst()).id()).isEqualTo(ids.getLast());
+        assertThat(first.getResponse().getContentAsString()).contains("Review pages", "reviewPage=1", "reviewsOpen=true");
+        var second = mockMvc.perform(get("/catalog/" + book.getId()).param("reviewPage", "1").param("reviewsOpen", "true"))
+                .andExpect(status().isOk()).andExpect(model().attribute("reviewsOpen", true)).andReturn();
+        var secondPage = (org.springframework.data.domain.Page<?>) second.getModelAndView().getModel().get("reviewsPage");
+        assertThat(secondPage.getContent()).hasSize(2);
+        assertThat(second.getResponse().getContentAsString()).contains("Page 2 of 2", "open=\"open\"");
+        mockMvc.perform(get("/catalog/" + book.getId()).param("reviewPage", "99"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Page 2 of 2")));
+        mockMvc.perform(get("/catalog/" + book.getId()).param("reviewPage", "-1"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Page 1 of 2")));
+    }
+
+    @Test
+    void bookWithoutReviewsRendersEmptyCollapsedSection() throws Exception {
+        mockMvc.perform(get("/catalog/" + book.getId()))
+                .andExpect(status().isOk()).andExpect(model().attribute("reviewsOpen", false))
+                .andExpect(content().string(containsString("No reviews yet.")));
+    }
+
+    @Test
     @DisplayName("Users can read each book and see the average rating")
     void readBookAndSeeAverageRating() throws Exception {
         // Seed 2 ratings: Alice = 5 stars, Bob = 4 stars -> Avg = 4.5

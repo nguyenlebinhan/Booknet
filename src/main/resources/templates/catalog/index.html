@@ -35,22 +35,28 @@
           <span>Includes drafts and discontinued books</span>
         </div>
       </div>
-      <a class="catalog-staff-link" sec:authorize="hasAnyRole('LIBRARIAN', 'ADMIN')" th:href="@{/admin/books/create}">
-        <span class="catalog-staff-icon" aria-hidden="true">+</span>
-        <span class="catalog-staff-action">
-          <strong>Add a book</strong>
-          <small>Create a catalog record</small>
-        </span>
-        <span class="catalog-staff-arrow" aria-hidden="true">↗</span>
-      </a>
+      <div class="catalog-staff-actions" sec:authorize="hasAnyRole('LIBRARIAN', 'ADMIN')">
+        <a class="catalog-staff-link" th:href="@{/admin/books/create}">
+          <span class="catalog-staff-icon" aria-hidden="true">+</span>
+          <span class="catalog-staff-action">
+            <strong>Add a book</strong>
+            <small>Create a catalog record</small>
+          </span>
+          <span class="catalog-staff-arrow" aria-hidden="true">↗</span>
+        </a>
+        <a class="catalog-category-link" th:href="@{/admin/categories/create}">+ Add category</a>
+      </div>
     </header>
 
-    <form class="catalog-form" th:object="${filter}" th:action="@{/catalog}" method="get">
+    <div class="catalog-notice" role="status" th:if="${successMessage}" th:text="${successMessage}"></div>
+
+    <form id="catalogFilterForm" th:action="@{/catalog}" method="get"></form>
+    <div class="catalog-form" th:object="${filter}">
       <div class="catalog-search">
         <img th:src="@{/images/home/search.svg}" width="19" height="19" alt="">
-        <input type="search" th:field="*{keyword}" aria-label="Search books"
+        <input type="search" th:field="*{keyword}" form="catalogFilterForm" aria-label="Search books"
                placeholder="Search by title, author or ISBN...">
-        <button type="submit">
+        <button type="submit" form="catalogFilterForm">
           <img th:src="@{/images/home/search.svg}" width="15" height="15" alt="">
           <span>Search</span>
         </button>
@@ -68,7 +74,7 @@
           <fieldset class="filter-group" th:if="${!categories.isEmpty()}">
             <legend>Genre</legend>
             <label class="filter-option" th:each="category : ${categories}">
-              <input type="checkbox" th:field="*{categoryIds}" th:value="${category.id}">
+              <input type="checkbox" th:field="*{categoryIds}" th:value="${category.id}" form="catalogFilterForm">
               <span th:text="${category.name}">Literature</span>
             </label>
           </fieldset>
@@ -76,11 +82,11 @@
           <fieldset class="filter-group">
             <legend>Status</legend>
             <label class="filter-option">
-              <input type="checkbox" th:field="*{availability}" value="borrow">
+              <input type="checkbox" th:field="*{availability}" value="borrow" form="catalogFilterForm">
               <span>Available to borrow</span>
             </label>
             <label class="filter-option">
-              <input type="checkbox" th:field="*{availability}" value="reserve">
+              <input type="checkbox" th:field="*{availability}" value="reserve" form="catalogFilterForm">
               <span>Available to reserve</span>
             </label>
           </fieldset>
@@ -88,27 +94,27 @@
           <fieldset class="filter-group">
             <legend>Language</legend>
             <label class="filter-option">
-              <input type="checkbox" th:field="*{languages}" value="vi">
+              <input type="checkbox" th:field="*{languages}" value="vi" form="catalogFilterForm">
               <span>Vietnamese</span>
             </label>
             <label class="filter-option">
-              <input type="checkbox" th:field="*{languages}" value="en">
+              <input type="checkbox" th:field="*{languages}" value="en" form="catalogFilterForm">
               <span>English</span>
             </label>
           </fieldset>
 
           <fieldset class="filter-group filter-year">
             <legend>Publication year</legend>
-            <input type="hidden" th:field="*{publishYear}">
+            <input type="hidden" th:field="*{publishYear}" form="catalogFilterForm">
             <div class="filter-year-range">
               <label for="yearFrom"><span>From</span>
-                <select id="yearFrom" th:field="*{yearFrom}">
+                <select id="yearFrom" th:field="*{yearFrom}" form="catalogFilterForm">
                   <option value="">Any</option>
                   <option th:each="year : ${publishYears}" th:value="${year}" th:text="${year}">2020</option>
                 </select>
               </label>
               <label for="yearTo"><span>To</span>
-                <select id="yearTo" th:field="*{yearTo}">
+                <select id="yearTo" th:field="*{yearTo}" form="catalogFilterForm">
                   <option value="">Any</option>
                   <option th:each="year : ${publishYears}" th:value="${year}" th:text="${year}">2024</option>
                 </select>
@@ -117,7 +123,7 @@
           </fieldset>
 
           <div class="filter-actions">
-            <button type="submit" class="apply-filters">Apply filters</button>
+            <button type="submit" form="catalogFilterForm" class="apply-filters">Apply filters</button>
             <a th:href="@{/catalog}">Clear all filters</a>
           </div>
         </aside>
@@ -132,7 +138,7 @@
             <p th:unless="${booksPage.totalElements > 0}">No books found</p>
             <label class="sort-control" for="catalogSort">
               <span>Sort by:</span>
-              <select id="catalogSort" th:field="*{sort}">
+              <select id="catalogSort" th:field="*{sort}" form="catalogFilterForm">
                 <option value="popular">Most popular</option>
                 <option value="recent">Recently added</option>
                 <option value="title-asc">Title A–Z</option>
@@ -236,7 +242,7 @@
           </div>
         </section>
       </div>
-    </form>
+    </div>
   </main>
 
   <footer th:replace="~{shared/footer :: footer-section}"></footer>

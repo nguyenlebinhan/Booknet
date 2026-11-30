@@ -122,8 +122,9 @@ class CatalogControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Catalog selected subcategory book")))
                 .andExpect(content().string(not(containsString("Catalog parent-only book"))))
-                .andExpect(content().string(containsString(
-                        "value=\"" + child.getId() + "\" id=\"categoryIds")))
+                .andExpect(content().string(org.hamcrest.Matchers.matchesPattern(
+                        "(?s).*<input[^>]*value=\"" + child.getId()
+                                + "\"[^>]*form=\"catalogFilterForm\"[^>]*id=\"categoryIds[^>]*>.*")))
                 .andExpect(content().string(containsString("name=\"categoryIds\" checked=\"checked\"")))
                 .andExpect(model().attribute("filter",
                         org.hamcrest.Matchers.hasProperty("categoryIds",

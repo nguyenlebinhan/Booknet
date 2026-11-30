@@ -28,5 +28,12 @@
   });
 
   const fromHash = tabs.findIndex((tab) => tab.getAttribute('href') === location.hash);
-  select(fromHash >= 0 ? fromHash : 0, false);
+  const reviews = document.getElementById('reader-reviews');
+  const reviewTab = tabs.findIndex((tab) => tab.getAttribute('href') === '#tab-reviews');
+  const showReviews = reviews && (reviews.open || location.hash === '#reader-reviews');
+  select(showReviews && reviewTab >= 0 ? reviewTab : (fromHash >= 0 ? fromHash : 0), false);
+  if (location.hash === '#reader-reviews' && reviews) {
+    reviews.open = true;
+    reviews.scrollIntoView({ block: 'start' });
+  }
 })();

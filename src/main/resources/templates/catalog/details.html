@@ -268,8 +268,8 @@
           </div>
 
           <!-- Reviews list -->
-          <div class="reviews-list-section">
-            <h3 class="reviews-list-title">Reader reviews (<span th:text="${ratingSummary.totalRatings()}">0</span>)</h3>
+          <details class="reviews-list-section" id="reader-reviews" th:open="${reviewsOpen}">
+            <summary class="reviews-list-title">Reader reviews (<span th:text="${ratingSummary.totalRatings()}">0</span>) <span class="reviews-toggle-hint">Show / hide</span></summary>
             <div th:if="${#lists.isEmpty(reviews)}" class="reviews-empty">
               <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
@@ -297,7 +297,14 @@
                 </p>
               </article>
             </div>
-          </div>
+            <nav class="reviews-pagination" th:if="${reviewsPage.totalPages > 1}" aria-label="Review pages">
+              <a th:if="${reviewsPage.hasPrevious()}" th:href="@{/catalog/{id}(id=${book.id},reviewPage=${reviewsPage.number - 1},reviewsOpen=true)} + '#reader-reviews'">Previous</a>
+              <span th:unless="${reviewsPage.hasPrevious()}" aria-disabled="true">Previous</span>
+              <span th:text="|Page ${reviewsPage.number + 1} of ${reviewsPage.totalPages}|"></span>
+              <a th:if="${reviewsPage.hasNext()}" th:href="@{/catalog/{id}(id=${book.id},reviewPage=${reviewsPage.number + 1},reviewsOpen=true)} + '#reader-reviews'">Next</a>
+              <span th:unless="${reviewsPage.hasNext()}" aria-disabled="true">Next</span>
+            </nav>
+          </details>
         </div>
       </div>
 

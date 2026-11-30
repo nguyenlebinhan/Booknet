@@ -61,8 +61,6 @@ public class AssistantController {
                     new ArrayList<>(turns.subList(Math.max(0, turns.size() - MAX_TURNS), turns.size())));
             return "redirect:/assistant";
         } catch (GuestLimitException exception) {
-            model.addAttribute("messageError", "You have used today's " + assistant.guestLimit()
-                    + " guest questions. Sign in to keep asking, or come back tomorrow.");
             model.addAttribute("draft", text);
             return render(model, request, authentication);
         }

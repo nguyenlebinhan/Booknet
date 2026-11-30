@@ -13,8 +13,6 @@ public interface CategoryService {
 
     List<Category> listCategories();
 
-    Page<Category> listCategories(Pageable pageable);
-
     Page<Category> searchCategories(String name, Pageable pageable);
 
     List<Category> listDescendants(Integer categoryId);

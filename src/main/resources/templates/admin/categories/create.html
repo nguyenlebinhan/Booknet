@@ -15,7 +15,7 @@
   <th:block th:replace="~{shared/navigation :: navigation}"></th:block>
   <main class="book-management-page create-page">
     <nav class="book-breadcrumb" aria-label="Breadcrumb">
-      <a th:href="@{/admin/categories}">Categories</a>
+      <a th:href="@{/catalog}">Book catalog</a>
       <span aria-hidden="true">/</span>
       <span aria-current="page">Add category</span>
     </nav>
@@ -25,7 +25,7 @@
         <h1>Add category</h1>
         <p>Create a category for books in the catalog.</p>
       </div>
-      <a class="button button-secondary" th:href="@{/admin/categories}">Back to categories</a>
+      <a class="button button-secondary" th:href="@{/catalog}">Back to catalog</a>
     </div>
 
     <form class="category-create-form" th:action="@{/admin/categories/create}"
@@ -52,7 +52,7 @@
 
       <div class="form-actions">
         <button class="button button-primary" type="submit">Create category</button>
-        <a class="button button-secondary" th:href="@{/admin/categories}">Cancel</a>
+        <a class="button button-secondary" th:href="@{/catalog}">Cancel</a>
       </div>
     </form>
   </main>

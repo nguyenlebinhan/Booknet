@@ -33,6 +33,7 @@ public class CatalogController {
     private final ReservationRepository reservationRepository;
     private final UserRepository userRepository;
     private final grp3.java.booknet.service.borrowing.FavoriteBookService favoriteBookService;
+    private final grp3.java.booknet.service.catalog.BookRatingService bookRatingService;
 
     @GetMapping("/catalog")
     public String catalog(
@@ -59,6 +60,9 @@ public class CatalogController {
         Long memberUserId = resolveUserId(authentication);
         model.addAttribute("reservedBookIds", resolveActiveReservedBookIds(memberUserId));
         model.addAttribute("favoriteBookIds", memberUserId != null ? favoriteBookService.getFavoriteBookIds(memberUserId) : java.util.Set.of());
+
+        List<Long> bookIds = books.getContent().stream().map(CatalogBookView::id).toList();
+        model.addAttribute("ratingSummaries", bookRatingService.getRatingSummaries(bookIds));
         return "catalog/index";
     }
 

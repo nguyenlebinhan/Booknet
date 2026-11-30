@@ -1,5 +1,8 @@
 package grp3.java.booknet.controller.catalog;
 
+import grp3.java.booknet.dto.catalog.BookRatingDto;
+import grp3.java.booknet.dto.catalog.BookRatingForm;
+import grp3.java.booknet.dto.catalog.RatingSummary;
 import grp3.java.booknet.enums.book_service.ReservationStatus;
 import grp3.java.booknet.repository.book_service.ReservationRepository;
 import grp3.java.booknet.repository.user.UserRepository;
@@ -7,6 +10,7 @@ import grp3.java.booknet.security.dto.CustomUserDetails;
 import grp3.java.booknet.security.principal.CustomOAuth2User;
 import grp3.java.booknet.service.admin.CirculationPolicyService;
 import grp3.java.booknet.service.catalog.BookDetailsService;
+import grp3.java.booknet.service.catalog.BookRatingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -15,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import java.util.List;
+import java.util.Optional;
 
 /** Public Book details & shelf location (UC08). Open to guests; staff also see unpublished books. */
 @Controller
@@ -25,6 +30,7 @@ public class BookDetailsController {
     private final UserRepository userRepository;
     private final grp3.java.booknet.service.borrowing.FavoriteBookService favoriteBookService;
     private final CirculationPolicyService policyService;
+    private final BookRatingService bookRatingService;
 
     @GetMapping("/catalog/{id:\\d+}")
     public String details(@PathVariable Long id, Authentication authentication, Model model) {
@@ -34,6 +40,26 @@ public class BookDetailsController {
         model.addAttribute("isFavorite", userId != null && favoriteBookService.isFavorite(userId, id));
         model.addAttribute("policy", policyService.getPolicy());
         model.addAttribute("activePage", "catalog");
+
+        RatingSummary ratingSummary = bookRatingService.getRatingSummary(id);
+        model.addAttribute("ratingSummary", ratingSummary);
+        model.addAttribute("reviews", bookRatingService.getBookRatings(id));
+
+        Optional<BookRatingDto> userRatingOpt = Optional.empty();
+        if (userId != null) {
+            userRatingOpt = bookRatingService.getUserRating(id, userId);
+            model.addAttribute("userRating", userRatingOpt.orElse(null));
+        } else {
+            model.addAttribute("userRating", null);
+        }
+
+        if (!model.containsAttribute("ratingForm")) {
+            BookRatingForm form = userRatingOpt
+                    .map(r -> new BookRatingForm(r.rating(), r.comment()))
+                    .orElseGet(() -> new BookRatingForm(5, ""));
+            model.addAttribute("ratingForm", form);
+        }
+
         return "catalog/details";
     }
 

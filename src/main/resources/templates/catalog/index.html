@@ -169,7 +169,14 @@
                 </div>
               </div>
               <div class="book-information">
-                <p class="book-category" th:text="${book.categories.isEmpty() ? 'BOOKNET COLLECTION' : book.categories.get(0)}">LITERATURE</p>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                  <p class="book-category" style="margin-bottom: 0;" th:text="${book.categories.isEmpty() ? 'BOOKNET COLLECTION' : book.categories.get(0)}">LITERATURE</p>
+                  <div class="book-card-rating" th:with="ratingInfo=${ratingSummaries != null ? ratingSummaries.get(book.id) : null}" th:if="${ratingInfo != null and ratingInfo.totalRatings > 0}" style="display: inline-flex; align-items: center; gap: 3px;">
+                    <span class="star-icon filled" style="font-size: 13px; color: #f59e0b;">★</span>
+                    <span class="rating-val" style="font-size: 12px; font-weight: 600; color: var(--bn-ink);" th:text="${#numbers.formatDecimal(ratingInfo.averageRating, 1, 1)}">4.5</span>
+                    <span class="rating-cnt" style="font-size: 11px; color: var(--bn-muted);" th:text="'(' + ${ratingInfo.totalRatings} + ')'">(12)</span>
+                  </div>
+                </div>
                 <h2><a class="book-title-link" th:href="@{/catalog/{id}(id=${book.id})}" th:text="${book.title}">Book title</a></h2>
                 <p class="book-author" th:text="${#strings.listJoin(book.authors, ', ')}">Author</p>
                 <span class="book-status publication-draft" th:if="${staffCatalog and book.publicationStatus.name() == 'DRAFT'}">Draft</span>

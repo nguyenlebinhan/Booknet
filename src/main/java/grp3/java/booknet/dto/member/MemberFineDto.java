@@ -22,8 +22,21 @@ public record MemberFineDto(
         LocalDate returnedDate,
         long overdueDays,
         BigDecimal amount,
-        FineStatus status
+        FineStatus status,
+        String paymentMethod
 ) {
+    /** Backward-compatible 13-arg constructor without paymentMethod. */
+    public MemberFineDto(
+            Long fineId, Long loanId, String fineCode, String bookTitle, String authorNames,
+            String coverUrl, String copyBarcode, LocalDate borrowedDate, LocalDate dueDate,
+            LocalDate returnedDate, long overdueDays, BigDecimal amount, FineStatus status) {
+        this(fineId, loanId, fineCode, bookTitle, authorNames, coverUrl, copyBarcode,
+                borrowedDate, dueDate, returnedDate, overdueDays, amount, status, null);
+    }
+
+    public boolean isPaidViaPayOs() {
+        return isPaid() && "PAYOS_QR".equalsIgnoreCase(paymentMethod);
+    }
     public boolean isEstimated() {
         return status == FineStatus.ESTIMATED;
     }

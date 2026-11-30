@@ -183,6 +183,7 @@
                   <div th:if="${f.status.name() == 'PAID'}" class="settled-note">
                     <strong>Settled</strong>
                     <span th:if="${f.paidAt != null}" th:text="${#temporals.format(f.paidAt, 'dd/MM/yyyy HH:mm')}">17/11/2026</span>
+                    <small th:if="${f.paymentMethod == 'PAYOS_QR'}">Auto · PayOS QR</small>
                     <small th:if="${f.confirmedByStaff != null}" th:text="${'Staff: ' + f.confirmedByStaff.fullName}">Staff: Name</small>
                   </div>
 

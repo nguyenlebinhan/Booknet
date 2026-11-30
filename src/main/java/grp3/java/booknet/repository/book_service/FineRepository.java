@@ -37,8 +37,27 @@ public interface FineRepository extends JpaRepository<Fine, Long> {
     List<Fine> findByMember_Id(Long memberId);
     List<Fine> findByMember_IdOrderByCreatedAtDesc(Long memberId);
 
+    // ── Chi tiết kèm Member / Loan / Book (tránh LazyInitializationException) ─
+    @Query("""
+        SELECT f FROM Fine f
+        LEFT JOIN FETCH f.member
+        LEFT JOIN FETCH f.loan l
+        LEFT JOIN FETCH l.copy c
+        LEFT JOIN FETCH c.book
+        WHERE f.id = :id
+        """)
+    Optional<Fine> findWithDetailsById(@Param("id") Long id);
+
     // ── Mã phiếu ────────────────────────────────────────────────────────────
     Optional<Fine> findByFineCode(String fineCode);
+
+    /** Tìm Fine theo PayOS order code — dùng cho webhook reconciliation. */
+    @Query("""
+        SELECT f FROM Fine f
+        LEFT JOIN FETCH f.member
+        WHERE f.payosOrderCode = :payosOrderCode
+        """)
+    Optional<Fine> findByPayosOrderCode(@Param("payosOrderCode") Long payosOrderCode);
 
     // ── Search & Filter cho Librarian / Admin (UC29) ──────────────────────
     @Query("""

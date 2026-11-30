@@ -516,6 +516,43 @@ LOCK TABLES `favorite_books` WRITE;
 UNLOCK TABLES;
 
 --
+-- Table structure for table `book_ratings`
+--
+
+DROP TABLE IF EXISTS `book_ratings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `book_ratings` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `created_at` datetime(6) DEFAULT NULL,
+  `updated_at` datetime(6) DEFAULT NULL,
+  `rating` int NOT NULL,
+  `comment` varchar(1000) DEFAULT NULL,
+  `book_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_book_rating_user_book` (`user_id`,`book_id`),
+  KEY `idx_rating_book` (`book_id`),
+  KEY `idx_rating_user` (`user_id`),
+  CONSTRAINT `fk_rating_book` FOREIGN KEY (`book_id`) REFERENCES `books` (`id`),
+  CONSTRAINT `fk_rating_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `book_ratings`
+--
+
+LOCK TABLES `book_ratings` WRITE;
+/*!40000 ALTER TABLE `book_ratings` DISABLE KEYS */;
+INSERT INTO `book_ratings` VALUES 
+(1,'2026-11-20 09:00:00.000000','2026-11-20 09:00:00.000000',5,'An absolute masterpiece of Vietnamese contemporary literature. Highly recommend!',1,1),
+(2,'2026-11-21 14:30:00.000000','2026-11-21 14:30:00.000000',4,'Wonderful prose and poignant storytelling. A must-read for book lovers.',1,2),
+(3,'2026-11-22 10:15:00.000000','2026-11-22 10:15:00.000000',5,'Brilliant writing and deep character development.',2,1);
+/*!40000 ALTER TABLE `book_ratings` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `fines`
 --
 

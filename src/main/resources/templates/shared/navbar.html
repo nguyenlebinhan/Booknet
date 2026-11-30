@@ -46,6 +46,7 @@
         </button>
         <div class="bn-user-menu" id="bn-user-menu" hidden>
           <a th:href="@{/account/profile}">My profile</a>
+          <a sec:authorize="hasAnyRole('MEMBER', 'USER')" th:href="@{/member/my-books(tab='favorites')}">Favorite books</a>
           <a sec:authorize="hasAnyRole('MEMBER', 'USER')" th:href="@{/member/fines}">Overdue fines</a>
           <a sec:authorize="hasAuthority('MEMBER_READ')" th:href="@{/staff/members}">Member management</a>
           <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}">Authorization</a>

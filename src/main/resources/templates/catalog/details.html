@@ -34,6 +34,20 @@
           <th:block th:if="${book.genre() != null}"><span aria-hidden="true">·</span><span th:text="${book.genre()}">Genre</span></th:block>
           <th:block th:if="${book.bookCode != null}"><span aria-hidden="true">·</span><span th:text="${'Book ID ' + book.bookCode}">Book ID</span></th:block>
         </p>
+        <div class="details-rating-summary">
+          <span class="rating-stars" aria-hidden="true">
+            <span th:each="starIdx : ${#numbers.sequence(1, 5)}"
+                  th:class="${starIdx <= ratingSummary.roundedRating() ? 'star-icon filled' : 'star-icon empty'}">★</span>
+          </span>
+          <span class="rating-score" th:if="${ratingSummary.totalRatings() > 0}"
+                th:text="${#numbers.formatDecimal(ratingSummary.averageRating(), 1, 1)} + ' / 5.0'">4.5 / 5.0</span>
+          <span class="rating-count" th:if="${ratingSummary.totalRatings() > 0}"
+                th:text="'(' + ${ratingSummary.totalRatings()} + (${ratingSummary.totalRatings() == 1} ? ' review)' : ' reviews)')">(12 reviews)</span>
+          <span class="rating-count" th:unless="${ratingSummary.totalRatings() > 0}">No ratings yet</span>
+          <a href="#tab-reviews" class="rating-link" onclick="document.getElementById('tab-reviews-label')?.click();">
+            <span th:text="${userRating != null ? '· Edit your review' : '· Rate this book'}">· Rate this book</span>
+          </a>
+        </div>
       </div>
       <div class="details-heading-actions">
         <a class="details-button" sec:authorize="hasAnyRole('LIBRARIAN', 'ADMIN')" th:href="@{/admin/books/{id}/edit(id=${book.id})}">Edit book</a>
@@ -146,6 +160,7 @@
       <div class="details-tab-list" role="tablist">
         <a href="#tab-about" role="tab" id="tab-about-label" aria-controls="tab-about" aria-selected="true" class="is-current">About the book</a>
         <a href="#tab-copies" role="tab" id="tab-copies-label" aria-controls="tab-copies" aria-selected="false" th:text="|Copy status (${book.totalCopies})|">Copy status (8)</a>
+        <a href="#tab-reviews" role="tab" id="tab-reviews-label" aria-controls="tab-reviews" aria-selected="false" th:text="'Ratings & Reviews (' + ${ratingSummary.totalRatings()} + ')'">Ratings & Reviews (0)</a>
         <a href="#tab-policy" role="tab" id="tab-policy-label" aria-controls="tab-policy" aria-selected="false">Borrowing policy</a>
       </div>
 
@@ -185,6 +200,105 @@
           </table>
         </div>
         <p class="details-card-text" th:if="${#lists.isEmpty(book.copies)}">The library has no copies of this book yet.</p>
+      </div>
+
+      <div class="details-tab-panel" id="tab-reviews" role="tabpanel" aria-labelledby="tab-reviews-label" hidden>
+        <div class="reviews-container">
+          <!-- Summary card -->
+          <div class="reviews-summary-card">
+            <div class="summary-score-box">
+              <span class="summary-big-score" th:text="${ratingSummary.totalRatings() > 0 ? #numbers.formatDecimal(ratingSummary.averageRating(), 1, 1) : '—'}">4.5</span>
+              <div class="summary-stars" aria-hidden="true">
+                <span th:each="starIdx : ${#numbers.sequence(1, 5)}"
+                      th:class="${starIdx <= ratingSummary.roundedRating() ? 'star-icon filled' : 'star-icon empty'}">★</span>
+              </div>
+              <span class="summary-total-text"
+                    th:text="${ratingSummary.totalRatings() > 0 ? ('Average rating from ' + ratingSummary.totalRatings() + (ratingSummary.totalRatings() == 1 ? ' reader' : ' readers')) : 'No ratings yet'}">Average rating from 12 readers</span>
+            </div>
+
+            <!-- User review action section -->
+            <div class="user-rate-box">
+              <div sec:authorize="isAuthenticated()">
+                <div th:if="${ratingSuccessMessage}" class="review-alert success" th:text="${ratingSuccessMessage}"></div>
+                <div th:if="${ratingErrorMessage}" class="review-alert error" th:text="${ratingErrorMessage}"></div>
+
+                <div class="user-rate-header">
+                  <h3 th:text="${userRating != null ? 'Your Review' : 'Rate this book'}">Rate this book</h3>
+                  <span th:if="${userRating != null}" class="user-rated-badge">You rated this book</span>
+                </div>
+
+                <form th:action="@{/catalog/{id}/rate(id=${book.id})}" th:object="${ratingForm}" method="post" class="rate-form">
+                  <div class="rate-star-selector">
+                    <span class="selector-label">Your rating (1–5 stars):</span>
+                    <div class="star-rating-inputs">
+                      <th:block th:each="score : ${#numbers.sequence(5, 1, -1)}">
+                        <input type="radio" th:id="${'star' + score}" name="rating" th:value="${score}" th:checked="${ratingForm.rating == score}">
+                        <label th:for="${'star' + score}" th:title="${score + ' stars'}">★</label>
+                      </th:block>
+                    </div>
+                  </div>
+
+                  <div class="rate-comment-field">
+                    <label for="reviewComment" class="details-sr-only">Write your review</label>
+                    <textarea id="reviewComment" name="comment" rows="3" maxlength="1000"
+                              placeholder="Write your review or thoughts about this book (optional)..."
+                              th:text="${ratingForm.comment}"></textarea>
+                  </div>
+
+                  <div class="rate-form-actions">
+                    <button type="submit" class="btn-submit-review" th:text="${userRating != null ? 'Update review' : 'Submit rating'}">Submit rating</button>
+                    <button th:if="${userRating != null}"
+                            type="submit"
+                            th:formaction="@{/catalog/{id}/rate/delete(id=${book.id})}"
+                            formmethod="post"
+                            class="btn-delete-review"
+                            onclick="return confirm('Are you sure you want to remove your rating?');">
+                      Delete rating
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div sec:authorize="isAnonymous()" class="guest-rate-prompt">
+                <h3>Rate this book</h3>
+                <p>Have you read this book? Sign in to your Booknet account to submit your rating and review for fellow readers.</p>
+                <a th:href="@{/login}" class="details-button">Sign in to rate</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reviews list -->
+          <div class="reviews-list-section">
+            <h3 class="reviews-list-title">Reader reviews (<span th:text="${ratingSummary.totalRatings()}">0</span>)</h3>
+            <div th:if="${#lists.isEmpty(reviews)}" class="reviews-empty">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <p>No reviews yet. Be the first to share your thoughts on this book!</p>
+            </div>
+
+            <div class="reviews-list" th:unless="${#lists.isEmpty(reviews)}">
+              <article class="review-item" th:each="rev : ${reviews}">
+                <div class="review-item-header">
+                  <div class="reviewer-info">
+                    <span class="reviewer-avatar" th:text="${#strings.substring(rev.userName, 0, 1).toUpperCase()}">U</span>
+                    <div>
+                      <span class="reviewer-name" th:text="${rev.userName}">Reader</span>
+                      <span class="review-date" th:text="${#temporals.format(rev.createdAt, 'dd/MM/yyyy')}">30/11/2026</span>
+                    </div>
+                  </div>
+                  <div class="review-stars" aria-label="Rating">
+                    <span th:each="starIdx : ${#numbers.sequence(1, 5)}"
+                          th:class="${starIdx <= rev.rating ? 'star-icon filled' : 'star-icon empty'}">★</span>
+                  </div>
+                </div>
+                <p class="review-comment" th:if="${rev.comment != null and !#strings.isEmpty(rev.comment)}" th:text="${rev.comment}">
+                  Comment text
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="details-tab-panel" id="tab-policy" role="tabpanel" aria-labelledby="tab-policy-label">

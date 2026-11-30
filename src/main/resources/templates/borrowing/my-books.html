@@ -100,7 +100,7 @@
           Current loans (<span th:text="${#lists.size(view.activeLoans) + #lists.size(view.pendingReservations)}">3</span>)
         </a>
         <a th:href="@{/member/my-books(tab='favorites')}" class="tab-btn" th:classappend="${activeTab == 'favorites' ? 'is-active' : ''}">
-          Saved for later (<span th:text="${#lists.size(view.favoriteBooks)}">0</span>)
+          Favorite books (<span th:text="${#lists.size(view.favoriteBooks)}">0</span>)
         </a>
         <a th:href="@{/member/my-books(tab='history')}" class="tab-btn" th:classappend="${activeTab == 'history' ? 'is-active' : ''}">
           Loan history (<span th:text="${#lists.size(view.historyLoans)}">12</span>)

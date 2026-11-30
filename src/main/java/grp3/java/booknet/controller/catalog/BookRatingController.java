@@ -32,6 +32,8 @@ public class BookRatingController {
             RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("ratingForm", form);
+            redirectAttributes.addFlashAttribute("org.springframework.validation.BindingResult.ratingForm", bindingResult);
             String errorMsg = bindingResult.getAllErrors().getFirst().getDefaultMessage();
             redirectAttributes.addFlashAttribute("ratingErrorMessage", errorMsg);
             return "redirect:/catalog/" + bookId + "#tab-reviews";
@@ -42,8 +44,10 @@ public class BookRatingController {
             bookRatingService.rateBook(userId, bookId, form.getRating(), form.getComment());
             redirectAttributes.addFlashAttribute("ratingSuccessMessage", "Thank you! Your rating has been submitted.");
         } catch (AccountException e) {
+            redirectAttributes.addFlashAttribute("ratingForm", form);
             redirectAttributes.addFlashAttribute("ratingErrorMessage", e.getMessage());
         } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("ratingForm", form);
             log.error("Error submitting rating for book {} by user {}", bookId, authentication.getName(), e);
             redirectAttributes.addFlashAttribute("ratingErrorMessage", "Unable to submit your rating at this moment.");
         }

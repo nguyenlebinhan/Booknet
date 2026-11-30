@@ -19,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -64,23 +63,8 @@ public class BookRatingServiceImpl implements BookRatingService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<BookRatingDto> getBookRatings(Long bookId) {
-        if (bookId == null) {
-            return Collections.emptyList();
-        }
-        return bookRatingRepository.findByBook_IdOrderByCreatedAtDesc(bookId).stream()
-                .map(this::toDto)
-                .collect(Collectors.toList());
-    }
-
-    @Override
     public Page<BookRatingDto> getBookRatings(Long bookId, Pageable pageable) {
-        Page<BookRating> bookRatings = bookRatingRepository.findByBook_IdOrderByCreatedAtDesc(bookId,pageable);
-        if(bookRatings.isEmpty()){
-            throw new RuntimeException("Book not found");
-        }
-        return bookRatings.map(this::toDto);
-
+        return bookRatingRepository.findByBook_Id(bookId, pageable).map(this::toDto);
     }
 
     @Override

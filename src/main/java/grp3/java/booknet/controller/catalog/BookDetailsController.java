@@ -17,6 +17,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +36,10 @@ public class BookDetailsController {
     private final BookRatingService bookRatingService;
 
     @GetMapping("/catalog/{id:\\d+}")
-    public String details(@PathVariable Long id, Authentication authentication, Model model) {
+    public String details(@PathVariable Long id,
+                          @RequestParam(defaultValue = "0") int reviewPage,
+                          @RequestParam(defaultValue = "false") boolean reviewsOpen,
+                          Authentication authentication, Model model) {
         Long userId = resolveUserId(authentication);
         model.addAttribute("book", details.details(id, isStaff(authentication)));
         model.addAttribute("alreadyReserved", isAlreadyReserved(id, userId, authentication));
@@ -43,7 +49,14 @@ public class BookDetailsController {
 
         RatingSummary ratingSummary = bookRatingService.getRatingSummary(id);
         model.addAttribute("ratingSummary", ratingSummary);
-        model.addAttribute("reviews", bookRatingService.getBookRatings(id));
+        int lastPage = (int) Math.max(0, (ratingSummary.totalRatings() - 1) / 5);
+        int pageNumber = Math.min(Math.max(0, reviewPage), lastPage);
+        var reviewsPage = bookRatingService.getBookRatings(id, PageRequest.of(pageNumber, 5,
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
+        model.addAttribute("reviewsPage", reviewsPage);
+        model.addAttribute("reviews", reviewsPage.getContent());
+        model.addAttribute("reviewsOpen", reviewsOpen || model.containsAttribute("ratingSuccessMessage")
+                || model.containsAttribute("ratingErrorMessage"));
 
         Optional<BookRatingDto> userRatingOpt = Optional.empty();
         if (userId != null) {

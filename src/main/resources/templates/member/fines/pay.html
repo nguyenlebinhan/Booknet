@@ -43,9 +43,27 @@
       <header class="pay-header">
         <span class="fines-kicker">SETTLEMENT · OVERDUE PENALTY</span>
         <h1 class="fines-title">Pay Overdue Fine by QR</h1>
-        <p class="fines-subtitle">Use your mobile banking app to scan the QR code and complete your penalty transfer.
-        </p>
+        <p class="fines-subtitle">Scan the VietQR code with your banking app for instant automatic reconciliation.</p>
       </header>
+
+      <!-- Optional Alert Banners -->
+      <div th:if="${warningMessage}" class="fines-alert fines-alert-warning" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span th:text="${warningMessage}">Payment not yet confirmed.</span>
+      </div>
+
+      <div th:if="${payosError}" class="fines-alert fines-alert-error" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+        <span th:text="${payosError}">Failed to generate PayOS QR link.</span>
+      </div>
 
       <!-- Pay Card Layout -->
       <div class="pay-grid">
@@ -70,7 +88,7 @@
           <dl class="pay-meta-list">
             <div class="pay-meta-row">
               <dt>Statement Code</dt>
-              <dd><strong th:text="${fine.fineCode}">FN-2026-0001</strong></dd>
+              <dd><strong th:text="${fine.fineCode != null ? fine.fineCode : ('FN-' + fine.id)}">FN-2026-0001</strong></dd>
             </div>
             <div class="pay-meta-row"
               th:if="${fine.loan != null and fine.loan.copy != null and fine.loan.copy.book != null}">
@@ -90,13 +108,29 @@
               <dd th:text="${fine.member.memberCode != null ? fine.member.memberCode : ('TV-' + fine.member.id)}">
                 TV-00001</dd>
             </div>
-            <div class="pay-meta-row">
+            <div class="pay-meta-row" th:if="${payosConfigured and orderCode != null}">
+              <dt>PayOS Order Code</dt>
+              <dd><code class="ref-code" th:text="${orderCode}">123456789</code></dd>
+            </div>
+            <div class="pay-meta-row" th:if="${!payosConfigured and transactionRef != null}">
               <dt>Payment Ref</dt>
               <dd><code class="ref-code" th:text="${transactionRef}">REF-12345</code></dd>
             </div>
           </dl>
 
-          <div class="pay-important-notice">
+          <div class="pay-important-notice" th:if="${payosConfigured}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            <div>
+              <strong>Automatic Reconciliation:</strong>
+              <p>Keep the exact transfer amount and remark. Once PayOS confirms your bank transfer, this statement updates automatically to <strong>PAID</strong>.</p>
+            </div>
+          </div>
+
+          <div class="pay-important-notice" th:unless="${payosConfigured}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
@@ -104,104 +138,120 @@
               <line x1="12" y1="16" x2="12.01" y2="16"></line>
             </svg>
             <div>
-              <strong>Manual Verification:</strong>
-              <p>After transferring, please keep your bank receipt. The librarian will reconcile and mark this statement
-                as <strong>PAID</strong> at the desk or during end-of-day audit.</p>
+              <strong>Desk Settlement Fallback:</strong>
+              <p>Online QR auto-reconciliation is currently unavailable. Please pay in cash at the circulation desk or present your transfer receipt to a librarian.</p>
             </div>
           </div>
         </div>
 
-        <!-- Right: Static QR Code Mockup -->
-        <div class="pay-card pay-qr-card">
+        <!-- Right (Configured): Live PayOS VietQR -->
+        <div class="pay-card pay-qr-card" th:if="${payosConfigured}">
           <div class="qr-box-header">
             <img th:src="@{/images/home/nav-book-open.svg}" width="24" height="24" alt="" class="qr-brand-logo">
-            <span>booknet VietQR</span>
+            <span>booknet VietQR · PayOS</span>
           </div>
 
-          <!-- Static Styled QR Container -->
+          <!-- Polling Status Banner -->
+          <div id="payos-poll-status" class="payos-poll-status status-waiting"
+               th:attr="data-poll-url=@{/member/fines/{id}/payos/status(id=${fine.id})}">
+            <span class="poll-dot" aria-hidden="true"></span>
+            <span class="poll-status-text">Waiting for payment confirmation...</span>
+          </div>
+
+          <!-- Dynamic QR Container (rendered via qrcodejs or image fallback) -->
           <div class="qr-image-wrapper">
-            <!-- Simulated QR Pattern with centered badge -->
-            <div class="qr-pattern-box">
-              <svg viewBox="0 0 220 220" width="220" height="220" xmlns="http://www.w3.org/2000/svg">
-                <!-- Background -->
-                <rect width="220" height="220" fill="#ffffff" rx="10" />
-
-                <!-- Position Detection Patterns (Corners) -->
-                <!-- Top-Left -->
-                <rect x="20" y="20" width="50" height="50" fill="#173f35" rx="6" />
-                <rect x="27" y="27" width="36" height="36" fill="#ffffff" rx="4" />
-                <rect x="34" y="34" width="22" height="22" fill="#173f35" rx="3" />
-
-                <!-- Top-Right -->
-                <rect x="150" y="20" width="50" height="50" fill="#173f35" rx="6" />
-                <rect x="157" y="27" width="36" height="36" fill="#ffffff" rx="4" />
-                <rect x="164" y="34" width="22" height="22" fill="#173f35" rx="3" />
-
-                <!-- Bottom-Left -->
-                <rect x="20" y="150" width="50" height="50" fill="#173f35" rx="6" />
-                <rect x="27" y="157" width="36" height="36" fill="#ffffff" rx="4" />
-                <rect x="34" y="164" width="22" height="22" fill="#173f35" rx="3" />
-
-                <!-- QR Data Matrix Dots Simulation -->
-                <rect x="80" y="25" width="10" height="10" fill="#173f35" />
-                <rect x="100" y="25" width="10" height="10" fill="#173f35" />
-                <rect x="120" y="25" width="10" height="10" fill="#173f35" />
-                <rect x="85" y="45" width="15" height="10" fill="#173f35" />
-                <rect x="110" y="45" width="10" height="15" fill="#173f35" />
-                <rect x="80" y="70" width="20" height="10" fill="#173f35" />
-                <rect x="110" y="70" width="15" height="10" fill="#173f35" />
-
-                <rect x="25" y="85" width="15" height="10" fill="#173f35" />
-                <rect x="50" y="85" width="10" height="20" fill="#173f35" />
-                <rect x="25" y="115" width="20" height="15" fill="#173f35" />
-                <rect x="55" y="115" width="15" height="10" fill="#173f35" />
-
-                <rect x="150" y="85" width="15" height="15" fill="#173f35" />
-                <rect x="180" y="85" width="15" height="10" fill="#173f35" />
-                <rect x="150" y="115" width="10" height="20" fill="#173f35" />
-                <rect x="175" y="115" width="20" height="15" fill="#173f35" />
-
-                <rect x="85" y="150" width="15" height="15" fill="#173f35" />
-                <rect x="110" y="150" width="20" height="10" fill="#173f35" />
-                <rect x="85" y="180" width="10" height="15" fill="#173f35" />
-                <rect x="105" y="175" width="25" height="15" fill="#173f35" />
-                <rect x="145" y="150" width="20" height="15" fill="#173f35" />
-                <rect x="175" y="150" width="15" height="20" fill="#173f35" />
-                <rect x="150" y="185" width="20" height="10" fill="#173f35" />
-                <rect x="180" y="180" width="15" height="15" fill="#173f35" />
-
-                <!-- Center Logo Shield -->
-                <circle cx="110" cy="110" r="22" fill="#ffffff" stroke="#173f35" stroke-width="2" />
-                <text x="110" y="115" font-family="'Inter', sans-serif" font-size="11" font-weight="bold" fill="#173f35"
-                  text-anchor="middle">BN</text>
-              </svg>
+            <div id="qr-container" class="qr-pattern-box" th:attr="data-qr=${qrCode}">
+              <noscript>JavaScript is required to render the QR preview. Use Open PayOS Checkout below.</noscript>
             </div>
           </div>
 
-          <!-- Transfer Info -->
+          <!-- Bank Transfer Info with Copy Buttons -->
           <div class="qr-transfer-info">
             <div class="qr-info-row">
               <span>Beneficiary Bank:</span>
-              <strong>Techcombank (TCB)</strong>
+              <strong th:text="${bankName != null ? bankName : 'VietQR Participating Bank'}">MBBank (MB)</strong>
             </div>
-            <div class="qr-info-row">
+
+            <div class="qr-info-row" th:if="${accountNumber != null and !accountNumber.isBlank()}">
               <span>Account Number:</span>
-              <strong>1903 8888 666 01</strong>
+              <div class="qr-copy-wrap">
+                <strong th:text="${accountNumber}">VQRQ00001</strong>
+                <button type="button" class="btn-copy-field" th:attr="data-copy=${accountNumber}" title="Copy account number">Copy</button>
+              </div>
             </div>
-            <div class="qr-info-row">
+
+            <div class="qr-info-row" th:if="${accountName != null and !accountName.isBlank()}">
               <span>Account Name:</span>
-              <strong>BOOKNET COMMUNITY LIBRARY</strong>
+              <strong th:text="${accountName}">BOOKNET LIBRARY</strong>
             </div>
+
+            <div class="qr-info-row">
+              <span>Transfer Amount:</span>
+              <div class="qr-copy-wrap">
+                <strong th:text="${#numbers.formatDecimal(amount, 1, 'COMMA', 0, 'POINT') + ' ₫'}">15,000 ₫</strong>
+                <button type="button" class="btn-copy-field" th:attr="data-copy=${amount}" title="Copy exact amount">Copy</button>
+              </div>
+            </div>
+
             <div class="qr-info-row">
               <span>Transfer Remark:</span>
-              <strong class="highlight-remark"
-                th:text="${transactionRef + ' ' + (fine.fineCode != null ? fine.fineCode : '')}">REF-12345
-                FN-2026-0001</strong>
+              <div class="qr-copy-wrap">
+                <strong class="highlight-remark" th:text="${description}">BN Fine 1</strong>
+                <button type="button" class="btn-copy-field" th:attr="data-copy=${description}" title="Copy transfer remark">Copy</button>
+              </div>
             </div>
           </div>
 
           <div class="qr-action-group">
-            <a th:href="@{/member/fines}" class="btn-return-fines">Done / Return to Fines</a>
+            <a th:if="${checkoutUrl != null and !checkoutUrl.isBlank()}"
+               th:href="${checkoutUrl}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="btn-payos-checkout">
+              Open PayOS Checkout ↗
+            </a>
+            <a th:href="@{/member/fines}" class="btn-return-fines-outline">Back to Fines</a>
+          </div>
+        </div>
+
+        <!-- Right (Unconfigured Fallback): Clear message, no 500 error -->
+        <div class="pay-card pay-qr-card pay-fallback-card" th:unless="${payosConfigured}">
+          <div class="qr-box-header">
+            <img th:src="@{/images/home/nav-book-open.svg}" width="24" height="24" alt="" class="qr-brand-logo">
+            <span>PayOS QR Unavailable</span>
+          </div>
+
+          <div class="payos-fallback-box">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+              <line x1="14" y1="14" x2="21" y2="21"></line>
+              <line x1="21" y1="14" x2="14" y2="21"></line>
+            </svg>
+            <h3>PayOS Gateway Not Configured</h3>
+            <p th:text="${payosError != null ? payosError : 'Online PayOS QR payment is not configured on this server (missing PayOS credentials). Please pay at the library circulation desk and mention your statement code.'}">
+              PayOS not configured.
+            </p>
+          </div>
+
+          <div class="qr-transfer-info">
+            <div class="qr-info-row">
+              <span>Statement Code:</span>
+              <strong th:text="${fine.fineCode != null ? fine.fineCode : ('FN-' + fine.id)}">FN-2026-0001</strong>
+            </div>
+            <div class="qr-info-row" th:if="${transactionRef != null}">
+              <span>Desk Reference:</span>
+              <strong class="highlight-remark" th:text="${transactionRef}">REF-12345</strong>
+            </div>
+            <div class="qr-info-row">
+              <span>Amount Due:</span>
+              <strong th:text="${#numbers.formatDecimal(fine.amount, 1, 'COMMA', 0, 'POINT') + ' ₫'}">15,000 ₫</strong>
+            </div>
+          </div>
+
+          <div class="qr-action-group">
+            <a th:href="@{/member/fines}" class="btn-return-fines">Back to Fines</a>
           </div>
         </div>
 
@@ -211,6 +261,122 @@
   </main>
 
   <footer th:replace="~{shared/footer :: footer}"></footer>
+
+  <th:block th:if="${payosConfigured}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        // 1. Render QR Code from PayOS VietQR payload
+        var qrEl = document.getElementById('qr-container');
+        if (qrEl) {
+          var qrValue = (qrEl.getAttribute('data-qr') || '').trim();
+          qrEl.innerHTML = '';
+          if (!qrValue) {
+            qrEl.innerHTML = '<p class="qr-fallback-hint">QR data unavailable. Use the Checkout link below.</p>';
+          } else if (qrValue.indexOf('http://') === 0 || qrValue.indexOf('https://') === 0 || qrValue.indexOf('data:image/') === 0) {
+            var img = document.createElement('img');
+            img.src = qrValue;
+            img.alt = 'PayOS VietQR Code';
+            img.className = 'qr-rendered-img';
+            qrEl.appendChild(img);
+          } else if (typeof QRCode !== 'undefined') {
+            new QRCode(qrEl, {
+              text: qrValue,
+              width: 220,
+              height: 220,
+              colorDark: '#173f35',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          } else {
+            qrEl.innerHTML = '<p class="qr-fallback-hint">QR preview unavailable offline. Please click Open PayOS Checkout below.</p>';
+          }
+        }
+
+        // 2. Copy-to-clipboard buttons
+        document.querySelectorAll('.btn-copy-field').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var text = btn.getAttribute('data-copy') || '';
+            if (!text) return;
+            var original = btn.textContent;
+            var markCopied = function () {
+              btn.textContent = 'Copied!';
+              btn.classList.add('is-copied');
+              setTimeout(function () {
+                btn.textContent = original;
+                btn.classList.remove('is-copied');
+              }, 1600);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(markCopied).catch(function () {});
+            } else {
+              var ta = document.createElement('textarea');
+              ta.value = text;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand('copy'); markCopied(); } catch (e) {}
+              document.body.removeChild(ta);
+            }
+          });
+        });
+
+        // 3. Auto-poll PayOS payment status every 3s (max 15 minutes = 300 polls)
+        var statusBanner = document.getElementById('payos-poll-status');
+        if (!statusBanner) return;
+        var pollUrl = statusBanner.getAttribute('data-poll-url');
+        var statusTextEl = statusBanner.querySelector('.poll-status-text');
+        if (!pollUrl) return;
+
+        var attempts = 0;
+        var maxAttempts = 300;
+        var timerId = setInterval(function () {
+          attempts++;
+          if (attempts > maxAttempts) {
+            clearInterval(timerId);
+            statusBanner.className = 'payos-poll-status status-warn';
+            if (statusTextEl) {
+              statusTextEl.textContent = 'Polling timed out. Refresh this page to check your status.';
+            }
+            return;
+          }
+
+          fetch(pollUrl, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+              'Accept': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest'
+            }
+          })
+            .then(function (resp) { return resp.ok ? resp.json() : null; })
+            .then(function (data) {
+              if (!data || !data.status) return;
+              if (data.status === 'PAID') {
+                clearInterval(timerId);
+                statusBanner.className = 'payos-poll-status status-paid';
+                if (statusTextEl) {
+                  statusTextEl.textContent = 'Payment received! Redirecting...';
+                }
+                setTimeout(function () {
+                  window.location.href = data.redirectUrl || '/member/fines?paid=true';
+                }, 800);
+              } else if (data.status === 'CANCELLED' || data.status === 'EXPIRED') {
+                clearInterval(timerId);
+                statusBanner.className = 'payos-poll-status status-warn';
+                if (statusTextEl) {
+                  statusTextEl.textContent = 'Payment link ' + data.status.toLowerCase() + '. Reload page to generate a new QR.';
+                }
+              }
+            })
+            .catch(function () {
+              // Ignore transient network hiccup and retry on next tick
+            });
+        }, 3000);
+      });
+    </script>
+  </th:block>
 </body>
 
 </html>

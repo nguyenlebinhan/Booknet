@@ -12,6 +12,7 @@ import grp3.java.booknet.enums.book_service.LoanStatus;
 import grp3.java.booknet.exception.account.AccountException;
 import grp3.java.booknet.repository.book_service.FineRepository;
 import grp3.java.booknet.repository.book_service.LoanRepository;
+import grp3.java.booknet.service.admin.AuditLogService;
 import grp3.java.booknet.service.admin.CirculationPolicyService;
 import grp3.java.booknet.service.fine.FineService;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class FineServiceImpl implements FineService {
     private final FineRepository fineRepository;
     private final CirculationPolicyService policyService;
     private final LoanRepository loanRepository;
+    private final AuditLogService auditLogService;
 
     // ─────────────────────────────────────────────────────────────────────────
     // Tính phí ước tính (KHÔNG ghi DB)
@@ -193,7 +195,8 @@ public class FineServiceImpl implements FineService {
                             null,
                             overdueDays,
                             estimated,
-                            FineStatus.ESTIMATED
+                            FineStatus.ESTIMATED,
+                            null
                     ));
                 }
             }
@@ -226,7 +229,8 @@ public class FineServiceImpl implements FineService {
                     returnedAt,
                     overdueDays,
                     f.getAmount(),
-                    f.getStatus()
+                    f.getStatus(),
+                    f.getPaymentMethod()
             ));
         }
 
@@ -236,7 +240,7 @@ public class FineServiceImpl implements FineService {
     @Override
     @Transactional(readOnly = true)
     public Fine getFineById(Long fineId) {
-        return fineRepository.findById(fineId)
+        return fineRepository.findWithDetailsById(fineId)
                 .orElseThrow(() -> new AccountException(HttpStatus.NOT_FOUND, "Fine record not found: " + fineId));
     }
 
@@ -273,11 +277,49 @@ public class FineServiceImpl implements FineService {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // PayOS auto-reconciliation (UC20)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public Fine confirmPayOsPayment(Long fineId, String transactionRef) {
+        Fine fine = fineRepository.findWithDetailsById(fineId)
+                .orElseThrow(() -> new AccountException(HttpStatus.NOT_FOUND, "Fine not found: " + fineId));
+
+        // Idempotent: already paid or waived -> return as-is without duplicating audit logs
+        if (fine.getStatus() == FineStatus.PAID || fine.getStatus() == FineStatus.WAIVED) {
+            log.debug("confirmPayOsPayment called on fine {} with status {} — skipping.", fineId, fine.getStatus());
+            return fine;
+        }
+        if (fine.getStatus() != FineStatus.UNPAID) {
+            throw new AccountException(HttpStatus.BAD_REQUEST,
+                    "Fine " + fineId + " is not in UNPAID status (current: " + fine.getStatus() + ").");
+        }
+
+        fine.setStatus(FineStatus.PAID);
+        fine.setPaidAt(LocalDateTime.now());
+        fine.setPaymentMethod("PAYOS_QR");
+        fine.setTransactionRef(transactionRef);
+        Fine saved = fineRepository.save(fine);
+
+        // Audit log
+        String memberEmail = fine.getMember() != null ? fine.getMember().getEmail() : "unknown";
+        auditLogService.log(memberEmail, "MEMBER", "FINE_PAID_PAYOS",
+                "Fine", fineId,
+                "PayOS QR payment confirmed: txRef=" + transactionRef
+                        + ", fine=" + fine.getFineCode()
+                        + ", amount=" + fine.getAmount() + " VND");
+
+        log.info("Fine {} marked PAID via PayOS QR (txRef={})", fine.getFineCode(), transactionRef);
+        return saved;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // Helper
     // ─────────────────────────────────────────────────────────────────────────
 
     private Fine getUnpaidFine(Long fineId) {
-        Fine fine = fineRepository.findById(fineId)
+        Fine fine = fineRepository.findWithDetailsById(fineId)
                 .orElseThrow(() -> new AccountException(HttpStatus.NOT_FOUND,
                         "Fine not found: " + fineId));
         if (fine.getStatus() != FineStatus.UNPAID) {

@@ -62,8 +62,9 @@ public class PageTrackingInterceptor implements HandlerInterceptor {
                 }
             }
 
-            // Skip AJAX / fetch API requests
-            if ("XMLHttpRequest".equalsIgnoreCase(request.getHeader("X-Requested-With"))) {
+            // Skip AJAX / fetch API requests & PayOS status polling
+            if ("XMLHttpRequest".equalsIgnoreCase(request.getHeader("X-Requested-With"))
+                    || path.endsWith("/payos/status")) {
                 return true;
             }
 

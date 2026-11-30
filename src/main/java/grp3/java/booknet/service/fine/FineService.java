@@ -95,4 +95,14 @@ public interface FineService {
      * @return Fine đã cập nhật.
      */
     Fine waiveFine(Long fineId, User admin, String reason);
+
+    /**
+     * Xác nhận thanh toán thành công từ PayOS (tự động đối soát).
+     * <p>Idempotent — gọi nhiều lần trên cùng fine vẫn an toàn (trả về fine đã PAID).</p>
+     *
+     * @param fineId         ID phiếu phạt.
+     * @param transactionRef Mã giao dịch PayOS (vd "PAYOS-240001").
+     * @return Fine đã cập nhật với status = PAID.
+     */
+    Fine confirmPayOsPayment(Long fineId, String transactionRef);
 }

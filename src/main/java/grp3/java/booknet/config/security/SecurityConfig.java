@@ -68,6 +68,7 @@ public class SecurityConfig {
                 || request.getRequestURI().startsWith(request.getContextPath() + "/api/");
         http
             .authenticationProvider(authenticationProvider())
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/webhooks/payos"))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/",
@@ -84,7 +85,8 @@ public class SecurityConfig {
                     "/js/**",
                     "/images/**", "/fonts/**",
                     "/favicon.ico",
-                    "/oauth2/**"
+                    "/oauth2/**",
+                    "/api/webhooks/payos"
                 ).permitAll()
                 .requestMatchers("/staff/loans", "/staff/loans/**", "/librarian/loans", "/librarian/loans/**", "/admin/loans", "/admin/loans/**").hasAuthority("CIRCULATION")
                 .requestMatchers("/staff/reservations", "/staff/reservations/**", "/librarian/reservations", "/librarian/reservations/**", "/admin/reservations", "/admin/reservations/**").hasAuthority("CIRCULATION")

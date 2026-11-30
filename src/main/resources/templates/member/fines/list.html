@@ -39,9 +39,36 @@
         <div>
           <span class="fines-kicker">CIRCULATION &amp; BILLING</span>
           <h1 class="fines-title">Overdue Fines</h1>
-          <p class="fines-subtitle">Review your overdue penalty statements, finalized dues, and pay online via QR transfer.</p>
+          <p class="fines-subtitle">Review your overdue penalty statements, finalized dues, and pay online via instant PayOS QR.</p>
         </div>
       </header>
+
+      <!-- Flash Messages (PayOS return / cancel / redirect) -->
+      <div th:if="${successMessage != null or (param.paid != null and param.paid[0] == 'true')}" class="fines-alert fines-alert-success" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        <span th:text="${successMessage != null ? successMessage : 'Payment confirmed! Your overdue fine has been marked as paid.'}">Payment confirmed!</span>
+      </div>
+
+      <div th:if="${cancelMessage}" class="fines-alert fines-alert-warning" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span th:text="${cancelMessage}">Payment cancelled.</span>
+      </div>
+
+      <div th:if="${errorMessage}" class="fines-alert fines-alert-error" role="alert">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+        <span th:text="${errorMessage}">An error occurred.</span>
+      </div>
 
       <!-- Summary Statistics -->
       <section class="fines-summary-grid" aria-label="Fines summary">
@@ -163,12 +190,15 @@
                   </button>
 
                   <!-- Case 3: Paid -->
-                  <span th:if="${item.isPaid()}" class="fine-settled-check">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    Settled
-                  </span>
+                  <div th:if="${item.isPaid()}" class="fine-settled-wrap">
+                    <span class="fine-settled-check">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                      </svg>
+                      Settled
+                    </span>
+                    <small th:if="${item.isPaidViaPayOs()}" class="fine-method-pill">PayOS QR</small>
+                  </div>
 
                   <!-- Case 4: Waived -->
                   <span th:if="${item.isWaived()}" class="fine-waived-check">Waived</span>

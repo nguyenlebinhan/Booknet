@@ -372,6 +372,79 @@
   background: var(--bn-forest-hover);
 }
 
+/* Loan Section Cards (grouped by borrow transaction) */
+.loan-sections-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.loan-section-card {
+  background: var(--bn-surface);
+  border: 1px solid var(--bn-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.loan-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 24px;
+  background: var(--bn-shelf);
+  border-bottom: 1px solid var(--bn-line);
+}
+
+.loan-section-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.loan-section-code {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--bn-ink);
+}
+
+.loan-section-count {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bn-surface);
+  border: 1px solid var(--bn-line);
+  color: var(--bn-muted);
+}
+
+.loan-section-dates {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--bn-muted);
+}
+
+.loan-section-books {
+  padding: 8px 24px;
+}
+
+.loan-section-book-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--bn-shelf);
+}
+
+.loan-section-book-row:last-child {
+  border-bottom: none;
+}
+
 .btn-action-remove {
   background: var(--bn-surface);
   color: #8c887b;

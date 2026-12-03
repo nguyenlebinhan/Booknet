@@ -154,76 +154,61 @@
           </table>
         </div>
 
-        <div class="loans-table-card">
-          <table class="loans-table">
-            <thead>
-              <tr>
-                <th style="width: 45%;">CURRENT LOANS</th>
-                <th style="width: 18%;">LOAN DATE</th>
-                <th style="width: 18%;">DUE DATE</th>
-                <th style="width: 19%;">ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr th:if="${#lists.isEmpty(view.activeLoans)}">
-                <td colspan="4" style="text-align: center; color: var(--bn-muted); padding: 48px;">
-                  You currently have no books on loan.
-                </td>
-              </tr>
-              <tr th:each="loan : ${view.activeLoans}">
-                <!-- Book Title & Cover -->
-                <td>
-                  <div class="loan-book-cell">
-                    <img class="loan-book-cover" th:src="${loan.coverUrl}" th:alt="${loan.bookTitle}">
-                    <div>
-                      <div class="loan-book-title" th:text="${loan.bookTitle}">Book Title</div>
-                      <div class="loan-book-author" th:text="${loan.authors}">Author</div>
-                      <div class="loan-book-code" th:text="${loan.loanCode}">LM-2026-0241</div>
-                    </div>
+        <!-- Current Loans: Grouped by Loan Section -->
+        <div th:if="${#lists.isEmpty(view.activeLoans)}" class="loans-table-card" style="text-align: center; color: var(--bn-muted); padding: 48px; margin-bottom: 24px;">
+          You currently have no books on loan.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(view.activeLoans)}" class="loan-sections-list">
+          <div th:each="loan : ${view.activeLoans}" class="loan-section-card">
+            <!-- Section Header: Loan Code, Dates, Status & Combined Actions -->
+            <div class="loan-section-header">
+              <div class="loan-section-meta">
+                <span class="loan-section-code" th:text="${loan.loanCode}">LM-2026-0241</span>
+                <span class="loan-section-count" th:text="${#lists.size(loan.books) + (#lists.size(loan.books) == 1 ? ' book' : ' books')}">2 books</span>
+                <div class="loan-section-dates">
+                  <span>Loaned: <strong th:text="${#temporals.format(loan.loanDate, 'dd/MM/yyyy')}">17/10/2026</strong></span>
+                  <span>Due: <strong th:text="${#temporals.format(loan.dueDate, 'dd/MM/yyyy')}">31/10/2026</strong></span>
+                  <span class="due-badge" th:classappend="${loan.dueBadgeType}" th:text="${loan.dueBadgeText}">14 days left</span>
+                </div>
+              </div>
+
+              <div class="loan-actions-cell" style="align-items: flex-end;">
+                <div class="loan-actions-btns">
+                  <a th:if="${loan.canReturn and !loan.isReturnPending}"
+                     th:href="@{/member/loans/{id}/return-detail(id=${loan.loanId})}"
+                     class="btn-action-return" style="text-decoration: none;"
+                     th:text="${#lists.size(loan.books) > 1 ? 'Return all (' + #lists.size(loan.books) + ')' : 'Return book'}">Return book</a>
+
+                  <a th:if="${loan.isReturnPending}"
+                     th:href="@{/member/loans/{id}/return-detail(id=${loan.loanId})}"
+                     class="btn-action-disabled" style="text-decoration: none;" title="Click to view return details">Return pending</a>
+
+                  <form th:if="${loan.canRenew and !loan.isRenewPending}" th:action="@{/member/loans/{id}/renew(id=${loan.loanId})}" method="post">
+                    <button type="submit" class="btn-action-renew"
+                            th:text="${#lists.size(loan.books) > 1 ? 'Renew all' : 'Renew'}">Renew</button>
+                  </form>
+                  <button th:if="${!loan.canRenew and !loan.isRenewPending}" type="button" class="btn-action-disabled" disabled>Cannot renew</button>
+                  <button th:if="${loan.isRenewPending}" type="button" class="btn-action-disabled" title="Waiting for librarian confirmation">Renew pending</button>
+                </div>
+                <span class="loan-action-hint" th:text="${loan.renewalStatusHint}">Eligible for renewal</span>
+              </div>
+            </div>
+
+            <!-- Section Body: List of books in this loan -->
+            <div class="loan-section-books">
+              <div th:each="b : ${loan.books}" class="loan-section-book-row">
+                <div class="loan-book-cell">
+                  <img class="loan-book-cover" th:src="${b.coverUrl}" th:alt="${b.bookTitle}">
+                  <div>
+                    <a class="loan-book-title" th:href="@{/catalog/{id}(id=${b.bookId})}" th:text="${b.bookTitle}" style="color: inherit; text-decoration: none;">Book Title</a>
+                    <div class="loan-book-author" th:text="${b.authors}">Author</div>
+                    <div class="loan-book-code" th:text="'Barcode: ' + ${b.barcode}">Barcode: CP-001-01</div>
                   </div>
-                </td>
-
-                <!-- Loan Date -->
-                <td>
-                  <span class="loan-date-text" th:text="${#temporals.format(loan.loanDate, 'dd/MM/yyyy')}">17/10/2026</span>
-                </td>
-
-                <!-- Due Date & Status Badge -->
-                <td>
-                  <div class="loan-due-wrap">
-                    <span class="loan-date-text" style="font-weight: 600;" th:text="${#temporals.format(loan.dueDate, 'dd/MM/yyyy')}">31/10/2026</span>
-                    <span class="due-badge" th:classappend="${loan.dueBadgeType}" th:text="${loan.dueBadgeText}">2 days overdue</span>
-                  </div>
-                </td>
-
-                <!-- Actions -->
-                <td>
-                  <div class="loan-actions-cell">
-                    <div class="loan-actions-btns">
-                      <!-- Nút Return book → mở trang Returns & receipts -->
-                      <a th:if="${loan.canReturn and !loan.isReturnPending}"
-                         th:href="@{/member/loans/{id}/return-detail(id=${loan.loanId})}"
-                         class="btn-action-return" style="text-decoration: none;">Return book</a>
-
-                      <!-- Return pending: hiện badge + link xem chi tiết -->
-                      <a th:if="${loan.isReturnPending}"
-                         th:href="@{/member/loans/{id}/return-detail(id=${loan.loanId})}"
-                         class="btn-action-disabled" style="text-decoration: none;" title="Click to view return details">Return pending</a>
-
-                      <!-- Nút Renew -->
-                      <form th:if="${loan.canRenew and !loan.isRenewPending}" th:action="@{/member/loans/{id}/renew(id=${loan.loanId})}" method="post">
-                        <button type="submit" class="btn-action-renew">Renew</button>
-                      </form>
-                      <button th:if="${!loan.canRenew and !loan.isRenewPending}" type="button" class="btn-action-disabled" disabled>Cannot renew</button>
-                      <button th:if="${loan.isRenewPending}" type="button" class="btn-action-disabled" title="Waiting for librarian confirmation">Renew pending</button>
-                    </div>
-
-                    <span class="loan-action-hint" th:text="${loan.renewalStatusHint}">Please return soon</span>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Bottom Grid: Renewal Suggestion & Recent History -->

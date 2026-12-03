@@ -164,6 +164,13 @@
   color: var(--bn-forest);
   font-size: 12px;
   font-weight: 600;
+  flex-shrink: 0;
+}
+
+.bn-avatar-image {
+  background: none;
+  object-fit: cover;
+  border-radius: 100px;
 }
 
 .bn-user-menu {

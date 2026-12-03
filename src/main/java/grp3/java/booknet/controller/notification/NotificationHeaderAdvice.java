@@ -45,4 +45,30 @@ public class NotificationHeaderAdvice {
         }
         return notificationService.countUnread(userId);
     }
+
+    @ModelAttribute("userAvatarUrl")
+    public String userAvatarUrl(Authentication authentication) {
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            return null;
+        }
+
+        Long userId = null;
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof CustomUserDetails local) {
+            userId = local.getId();
+        } else if (principal instanceof CustomOAuth2User oauth) {
+            userId = oauth.getId();
+        } else if (authentication.getName() != null) {
+            userId = userRepository.findIdByEmail(authentication.getName()).orElse(null);
+        }
+
+        if (userId == null) {
+            return null;
+        }
+        return userRepository.findById(userId)
+                .map(user -> user.getAvatarUrl())
+                .orElse(null);
+    }
 }

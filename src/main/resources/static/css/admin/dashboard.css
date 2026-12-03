@@ -253,6 +253,14 @@
   font-size: 12px;
 }
 
+.mg-topbar-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 .mg-topbar-account > a {
   max-width: 210px;
   overflow: hidden;

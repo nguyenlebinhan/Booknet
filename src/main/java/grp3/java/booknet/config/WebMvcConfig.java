@@ -23,7 +23,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addPathPatterns("/**")
                 .excludePathPatterns(
                         "/css/**", "/js/**", "/images/**", "/fonts/**",
-                        "/webjars/**", "/favicon.ico", "/error", "/covers/**"
+                        "/webjars/**", "/favicon.ico", "/error", "/covers/**", "/avatars/**"
                 );
     }
 }

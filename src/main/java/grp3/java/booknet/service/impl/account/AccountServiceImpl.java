@@ -53,6 +53,9 @@ public class AccountServiceImpl implements AccountService {
     private final AccountMailService mail;
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Value("${app.storage.avatars-location:uploads/avatars}")
+    private String avatarsLocation;
+
     public static String normalizeEmail(String email) {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
@@ -198,11 +201,11 @@ public class AccountServiceImpl implements AccountService {
     private String saveAvatarFile(MultipartFile file, Long userId) {
         try {
             String filename = UUID.randomUUID() + "_" + System.currentTimeMillis();
-            Path uploadDir = Paths.get("src/main/resources/static/uploads/avatars");
+            Path uploadDir = Paths.get(avatarsLocation).toAbsolutePath().normalize();
             Files.createDirectories(uploadDir);
             Path filePath = uploadDir.resolve(filename);
             Files.write(filePath, file.getBytes());
-            return "/uploads/avatars/" + filename;
+            return "/avatars/" + filename;
         } catch (IOException ex) {
             throw new AccountException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to upload avatar image.");
         }

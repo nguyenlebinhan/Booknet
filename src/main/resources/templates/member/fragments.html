@@ -3,7 +3,14 @@
 <body>
 <header class="mg-topbar admin-topbar" th:fragment="topbar">
   <a th:href="@{/}">booknet Library <span th:text="${section != null ? '/ ' + section : (topbarSection != null ? '/ ' + topbarSection : (activePage == 'loans' ? '/ Circulation' : (activePage == 'catalog' ? '/ Book catalog' : (activePage == 'members' ? (adminArea ? '/ Administration' : '/ Member management') : '/ Administration'))))}">/ Administration</span></a>
-  <div class="mg-topbar-account"><span class="mg-badge positive" sec:authorize="hasRole('ADMIN')">Admin</span><span class="mg-badge positive" sec:authorize="hasRole('LIBRARIAN')">Librarian</span><a th:href="@{/account/profile}" sec:authentication="name">My account</a></div>
+  <div class="mg-topbar-account">
+    <span class="mg-badge positive" sec:authorize="hasRole('ADMIN')">Admin</span>
+    <span class="mg-badge positive" sec:authorize="hasRole('LIBRARIAN')">Librarian</span>
+    <th:block th:if="${userAvatarUrl}">
+      <img class="mg-topbar-avatar" th:src="${userAvatarUrl}" alt="Profile picture">
+    </th:block>
+    <a th:href="@{/account/profile}" sec:authentication="name">My account</a>
+  </div>
 </header>
 
 <div class="mg-preview" th:fragment="dataNotice">

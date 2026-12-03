@@ -53,13 +53,11 @@ public class MemberLoanServiceImpl implements MemberLoanService {
             LoanStatus.BORROWING,
             LoanStatus.RENEW_PENDING,
             LoanStatus.RETURN_PENDING,
-            LoanStatus.OVERDUE
-    );
+            LoanStatus.OVERDUE);
 
     private static final Set<ReservationStatus> ACTIVE_RESERVATIONS = Set.of(
             ReservationStatus.PENDING,
-            ReservationStatus.READY
-    );
+            ReservationStatus.READY);
 
     private final UserRepository userRepository;
     private final LoanRepository loanRepository;
@@ -106,42 +104,54 @@ public class MemberLoanServiceImpl implements MemberLoanService {
         List<MemberLoansView.LoanItem> activeItems = new ArrayList<>();
         MemberLoansView.RenewSuggestion renewSuggestion = null;
 
-        record ActiveCopyEntry(Loan loan, BookCopy copy, LocalDate dueDate, int renewCount, boolean isReturnPending) {}
-        List<ActiveCopyEntry> activeEntries = new ArrayList<>();
+        int totalActiveBooksCount = 0;
         for (Loan loan : activeEntityLoans) {
             List<LoanItem> loanItems = loanItemRepository.findByLoan_Id(loan.getId());
+            List<BookCopy> copiesInLoan = new ArrayList<>();
+            boolean anyItemReturnPending = loan.getStatus() == LoanStatus.RETURN_PENDING;
+
             if (loanItems.isEmpty()) {
-                activeEntries.add(new ActiveCopyEntry(
-                        loan,
-                        loan.getCopy(),
-                        loan.getDueDate(),
-                        loan.getRenewCount(),
-                        loan.getStatus() == LoanStatus.RETURN_PENDING
-                ));
+                copiesInLoan.add(loan.getCopy());
             } else {
                 for (LoanItem item : loanItems) {
                     if (item.getStatus() == LoanItemStatus.RETURNED) {
                         continue;
                     }
-                    LocalDate itemDueDate = item.getDueDate() != null ? item.getDueDate() : loan.getDueDate();
-                    boolean itemReturnPending = item.getStatus() == LoanItemStatus.RETURN_REQUESTED
-                            || loan.getStatus() == LoanStatus.RETURN_PENDING;
-                    activeEntries.add(new ActiveCopyEntry(
-                            loan,
-                            item.getCopy(),
-                            itemDueDate,
-                            item.getRenewCount(),
-                            itemReturnPending
-                    ));
+                    copiesInLoan.add(item.getCopy());
+                    if (item.getStatus() == LoanItemStatus.RETURN_REQUESTED) {
+                        anyItemReturnPending = true;
+                    }
                 }
             }
-        }
 
-        for (ActiveCopyEntry entry : activeEntries) {
-            Loan loan = entry.loan();
-            BookCopy copy = entry.copy();
-            Book book = copy.getBook();
-            LocalDate dueDate = entry.dueDate();
+            if (copiesInLoan.isEmpty()) {
+                continue;
+            }
+
+            totalActiveBooksCount += copiesInLoan.size();
+
+            List<MemberLoansView.LoanBookEntry> bookEntries = copiesInLoan.stream().map(c -> {
+                Book b = c.getBook();
+                String aNames = b.getAuthors().stream()
+                        .map(Author::getName)
+                        .collect(Collectors.joining(", "));
+                if (aNames.isBlank()) aNames = "Unknown author";
+
+                String cUrl = b.getCoverUrl() != null && !b.getCoverUrl().isBlank()
+                        ? b.getCoverUrl()
+                        : "/images/home/cover-hoa-vang.jpg";
+
+                return new MemberLoansView.LoanBookEntry(
+                        b.getId(),
+                        b.getTitle(),
+                        aNames,
+                        cUrl,
+                        c.getBarcode()
+                );
+            }).toList();
+
+            MemberLoansView.LoanBookEntry primaryBook = bookEntries.get(0);
+            LocalDate dueDate = loan.getDueDate();
             long daysUntilDue = ChronoUnit.DAYS.between(today, dueDate);
 
             String dueBadgeText;
@@ -153,7 +163,7 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                 dueBadgeText = overdueDays + " days overdue";
                 dueBadgeType = "overdue";
                 if (topAlertMessage == null) {
-                    topAlertMessage = book.getTitle() + " is " + overdueDays + " days overdue. The due date was "
+                    topAlertMessage = primaryBook.bookTitle() + " is " + overdueDays + " days overdue. The due date was "
                             + dueDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
                             + ". Please return it to the circulation desk so the next reader doesn't have to wait.";
                 }
@@ -166,21 +176,23 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                 dueBadgeType = "normal";
             }
 
-            boolean hasQueue = reservationQueueService.hasWaitingQueueForRenewal(book.getId(), userId);
-            boolean renewalAllowed = user.effectiveAuthorities().stream().anyMatch(a -> a.getAuthority().equals("RENEW"));
+            boolean hasQueue = copiesInLoan.stream()
+                    .anyMatch(c -> reservationQueueService.hasWaitingQueueForRenewal(c.getBook().getId(), userId));
+            boolean renewalAllowed = user.effectiveAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("RENEW"));
             boolean canRenew = renewalAllowed && loan.getStatus() == LoanStatus.BORROWING
-                    && entry.renewCount() < MAX_RENEWS_ALLOWED
+                    && loan.getRenewCount() < MAX_RENEWS_ALLOWED
                     && !dueDate.isBefore(today)
                     && !hasQueue;
 
             String renewalHint;
             if (loan.getStatus() == LoanStatus.RENEW_PENDING) {
                 renewalHint = "Renewal requested - Waiting for librarian";
-            } else if (entry.isReturnPending()) {
-                renewalHint = "Return requested - Please bring book to desk";
+            } else if (anyItemReturnPending) {
+                renewalHint = "Return requested - Please bring book(s) to desk";
             } else if (loan.getStatus() == LoanStatus.OVERDUE) {
                 renewalHint = "Please return soon";
-            } else if (entry.renewCount() >= MAX_RENEWS_ALLOWED) {
+            } else if (loan.getRenewCount() >= MAX_RENEWS_ALLOWED) {
                 renewalHint = "Renew limit reached (1/1)";
             } else if (!renewalAllowed) {
                 renewalHint = "Renewal permission is not enabled for your account";
@@ -189,84 +201,101 @@ public class MemberLoanServiceImpl implements MemberLoanService {
             } else {
                 renewalHint = "Eligible for a " + renewDays + "-day renewal";
                 if (renewSuggestion == null) {
+                    String titleLabel = bookEntries.size() > 1
+                            ? primaryBook.bookTitle() + " (+" + (bookEntries.size() - 1) + " more)"
+                            : primaryBook.bookTitle();
                     renewSuggestion = new MemberLoansView.RenewSuggestion(
                             loan.getId(),
-                            book.getTitle(),
+                            titleLabel,
                             dueDate.plusDays(renewDays),
-                            entry.renewCount(),
+                            loan.getRenewCount(),
                             MAX_RENEWS_ALLOWED,
                             renewDays
                     );
                 }
             }
 
-            String authorNames = book.getAuthors().stream()
-                    .map(Author::getName)
-                    .collect(Collectors.joining(", "));
-            if (authorNames.isBlank()) authorNames = "Unknown author";
-
-            String cover = book.getCoverUrl() != null && !book.getCoverUrl().isBlank()
-                    ? book.getCoverUrl()
-                    : "/images/home/cover-hoa-vang.jpg";
-
             String loanCode = "LM-2026-" + String.format("%04d", loan.getId());
 
             activeItems.add(new MemberLoansView.LoanItem(
                     loan.getId(),
                     loanCode,
-                    book.getId(),
-                    book.getTitle(),
-                    authorNames,
-                    cover,
-                    copy.getBarcode(),
+                    primaryBook.bookId(),
+                    primaryBook.bookTitle(),
+                    primaryBook.authors(),
+                    primaryBook.coverUrl(),
+                    primaryBook.barcode(),
+                    bookEntries,
                     loan.getBorrowedAt() != null ? loan.getBorrowedAt().toLocalDate() : today,
                     dueDate,
                     loan.getStatus().name(),
                     dueBadgeText,
                     dueBadgeType,
-                    !entry.isReturnPending(),
-                    entry.isReturnPending(),
+                    !anyItemReturnPending,
+                    anyItemReturnPending,
                     loan.getReturnRequestedAt(),
                     canRenew,
                     loan.getStatus() == LoanStatus.RENEW_PENDING,
-                    renewalHint
-            ));
+                    renewalHint));
         }
 
-        // History items
-        List<MemberLoansView.HistoryItem> historyItems = historyEntityLoans.stream().map(loan -> {
-            Book book = loan.getCopy().getBook();
+        // History items (expand all LoanItems so multi-book loans record every returned book)
+        List<MemberLoansView.HistoryItem> historyItems = new ArrayList<>();
+        for (Loan loan : historyEntityLoans) {
             String loanCode = "LM-2026-" + String.format("%04d", loan.getId());
-            String receiptCode = "REC-" + loan.getId() + "-" + (loan.getReturnedAt() != null
-                    ? loan.getReturnedAt().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
-                    : today.format(DateTimeFormatter.BASIC_ISO_DATE));
             String librarian = loan.getReceivedBy() != null ? loan.getReceivedBy().getFullName() : "Desk Librarian";
+            List<LoanItem> items = loanItemRepository.findByLoan_Id(loan.getId());
 
-            return new MemberLoansView.HistoryItem(
-                    loan.getId(),
-                    loanCode,
-                    receiptCode,
-                    book.getTitle(),
-                    loan.getCopy().getBarcode(),
-                    loan.getBorrowedAt() != null ? loan.getBorrowedAt().toLocalDate() : today,
-                    loan.getDueDate(),
-                    loan.getReturnRequestedAt(),
-                    loan.getReturnedAt(),
-                    librarian,
-                    loan.getStatus().name()
-            );
-        }).toList();
+            if (items.isEmpty()) {
+                Book book = loan.getCopy().getBook();
+                String receiptCode = "REC-" + loan.getId() + "-" + (loan.getReturnedAt() != null
+                        ? loan.getReturnedAt().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+                        : today.format(DateTimeFormatter.BASIC_ISO_DATE));
+                historyItems.add(new MemberLoansView.HistoryItem(
+                        loan.getId(),
+                        loanCode,
+                        receiptCode,
+                        book.getTitle(),
+                        loan.getCopy().getBarcode(),
+                        loan.getBorrowedAt() != null ? loan.getBorrowedAt().toLocalDate() : today,
+                        loan.getDueDate(),
+                        loan.getReturnRequestedAt(),
+                        loan.getReturnedAt(),
+                        librarian,
+                        loan.getStatus().name()));
+            } else {
+                for (LoanItem item : items) {
+                    Book book = item.getCopy().getBook();
+                    LocalDateTime itemReturnedAt = item.getReturnedAt() != null ? item.getReturnedAt() : loan.getReturnedAt();
+                    String receiptCode = "REC-" + loan.getId() + "-" + (itemReturnedAt != null
+                            ? itemReturnedAt.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+                            : today.format(DateTimeFormatter.BASIC_ISO_DATE));
+                    historyItems.add(new MemberLoansView.HistoryItem(
+                            loan.getId(),
+                            loanCode,
+                            receiptCode,
+                            book.getTitle(),
+                            item.getCopy().getBarcode(),
+                            loan.getBorrowedAt() != null ? loan.getBorrowedAt().toLocalDate() : today,
+                            item.getDueDate() != null ? item.getDueDate() : loan.getDueDate(),
+                            loan.getReturnRequestedAt(),
+                            itemReturnedAt,
+                            librarian,
+                            item.getStatus() != null ? item.getStatus().name() : loan.getStatus().name()));
+                }
+            }
+        }
 
-        int booksReadThisYear = (int) historyEntityLoans.stream()
-                .filter(l -> l.getReturnedAt() != null && l.getReturnedAt().getYear() == today.getYear())
+        int booksReadThisYear = (int) historyItems.stream()
+                .filter(h -> h.returnedAt() != null && h.returnedAt().getYear() == today.getYear())
                 .count();
 
         String memberCode = user.getMemberCode() != null && !user.getMemberCode().isBlank()
                 ? user.getMemberCode()
                 : "TV-" + String.format("%05d", user.getId());
 
-        List<Reservation> pendingReservationEntities =
-                reservationRepository.findByMember_IdAndStatusIn(userId, ACTIVE_RESERVATIONS);
+        List<Reservation> pendingReservationEntities = reservationRepository.findByMember_IdAndStatusIn(userId,
+                ACTIVE_RESERVATIONS);
 
         List<MemberLoansView.ReservationItem> pendingReservations = pendingReservationEntities.stream()
                 .map(res -> {
@@ -274,7 +303,8 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                     String authorNames = book.getAuthors().stream()
                             .map(Author::getName)
                             .collect(Collectors.joining(", "));
-                    if (authorNames.isBlank()) authorNames = "Unknown author";
+                    if (authorNames.isBlank())
+                        authorNames = "Unknown author";
 
                     String cover = book.getCoverUrl() != null && !book.getCoverUrl().isBlank()
                             ? book.getCoverUrl()
@@ -282,8 +312,8 @@ public class MemberLoanServiceImpl implements MemberLoanService {
 
                     String resCode = "RQ-" + String.format("%04d", res.getId());
 
-                    MemberLoansView.ReservationItem.ReservationStatus resStatus =
-                            res.getStatus() == ReservationStatus.READY
+                    MemberLoansView.ReservationItem.ReservationStatus resStatus = res
+                            .getStatus() == ReservationStatus.READY
                                     ? MemberLoansView.ReservationItem.ReservationStatus.READY
                                     : MemberLoansView.ReservationItem.ReservationStatus.PENDING;
 
@@ -295,8 +325,7 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                             authorNames,
                             cover,
                             res.getReservedAt(),
-                            resStatus
-                    );
+                            resStatus);
                 }).toList();
 
         List<FavoriteBook> favoriteEntities = favoriteBookRepository.findByUser_IdOrderBySavedAtDesc(userId);
@@ -306,13 +335,15 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                     String authorNames = book.getAuthors().stream()
                             .map(Author::getName)
                             .collect(Collectors.joining(", "));
-                    if (authorNames.isBlank()) authorNames = "Unknown author";
+                    if (authorNames.isBlank())
+                        authorNames = "Unknown author";
 
                     String cover = book.getCoverUrl() != null && !book.getCoverUrl().isBlank()
                             ? book.getCoverUrl()
                             : "/images/home/cover-hoa-vang.jpg";
 
-                    String genre = book.getCategories().isEmpty() ? "General" : book.getCategories().iterator().next().getName();
+                    String genre = book.getCategories().isEmpty() ? "General"
+                            : book.getCategories().iterator().next().getName();
                     long availableCount = bookCopyRepository.countCopies(book.getId(), CopyStatus.AVAILABLE);
                     long totalCount = bookCopyRepository.countByBook_Id(book.getId());
                     boolean onShelf = availableCount > 0;
@@ -326,15 +357,14 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                             onShelf,
                             availableCount,
                             totalCount,
-                            fav.getSavedAt()
-                    );
+                            fav.getSavedAt());
                 }).toList();
 
         return new MemberLoansView(
                 user.getFullName(),
                 memberCode,
                 today,
-                activeItems.size(),
+                totalActiveBooksCount,
                 maxLoansLimit,
                 dueSoonCount,
                 overdueCount,
@@ -344,8 +374,7 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                 pendingReservations,
                 historyItems,
                 renewSuggestion,
-                favoriteItems
-        );
+                favoriteItems);
     }
 
     @Override
@@ -383,7 +412,8 @@ public class MemberLoanServiceImpl implements MemberLoanService {
     public void requestRenewLoan(Long userId, Long loanId) {
         User member = validateAndGetUser(userId);
         if (member.effectiveAuthorities().stream().noneMatch(a -> a.getAuthority().equals("RENEW"))) {
-            throw new AccountException(HttpStatus.FORBIDDEN, "Your account does not have permission to request renewals.");
+            throw new AccountException(HttpStatus.FORBIDDEN,
+                    "Your account does not have permission to request renewals.");
         }
         Loan loan = loanRepository.findById(loanId)
                 .orElseThrow(() -> new AccountException(HttpStatus.NOT_FOUND, "Loan record not found."));
@@ -397,11 +427,13 @@ public class MemberLoanServiceImpl implements MemberLoanService {
         }
 
         if (loan.getDueDate().isBefore(LocalDate.now())) {
-            throw new AccountException(HttpStatus.BAD_REQUEST, "Cannot renew overdue loans. Please return the book to the library.");
+            throw new AccountException(HttpStatus.BAD_REQUEST,
+                    "Cannot renew overdue loans. Please return the book to the library.");
         }
 
         if (reservationQueueService.hasWaitingQueueForRenewal(loan.getCopy().getBook().getId(), userId)) {
-            throw new AccountException(HttpStatus.BAD_REQUEST, "Cannot renew this book because another reader has reserved it.");
+            throw new AccountException(HttpStatus.BAD_REQUEST,
+                    "Cannot renew this book because another reader has reserved it.");
         }
 
         loan.setStatus(LoanStatus.RENEW_PENDING);
@@ -422,7 +454,8 @@ public class MemberLoanServiceImpl implements MemberLoanService {
         }
 
         if (loan.getStatus() != LoanStatus.RETURNED) {
-            throw new AccountException(HttpStatus.BAD_REQUEST, "Receipt is only available once the return is confirmed by a librarian.");
+            throw new AccountException(HttpStatus.BAD_REQUEST,
+                    "Receipt is only available once the return is confirmed by a librarian.");
         }
 
         String receiptCode = "REC-" + loan.getId() + "-" + (loan.getReturnedAt() != null
@@ -440,15 +473,15 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                 loan.getCopy().getBarcode(),
                 loan.getBorrowedAt(),
                 loan.getReturnedAt(),
-                librarian
-        );
+                librarian);
     }
 
     private User validateAndGetUser(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AccountException(HttpStatus.UNAUTHORIZED, "User account not found."));
         if (!user.isEnabled() || !user.isEmailVerified() || user.getStatus() != UserStatus.ACTIVE) {
-            throw new AccountException(HttpStatus.FORBIDDEN, "Your membership card is unverified, inactive or suspended.");
+            throw new AccountException(HttpStatus.FORBIDDEN,
+                    "Your membership card is unverified, inactive or suspended.");
         }
         return user;
     }
@@ -484,10 +517,12 @@ public class MemberLoanServiceImpl implements MemberLoanService {
         String authorNames = book.getAuthors().stream()
                 .map(Author::getName)
                 .collect(Collectors.joining(", "));
-        if (authorNames.isBlank()) authorNames = "Unknown author";
+        if (authorNames.isBlank())
+            authorNames = "Unknown author";
 
         String cover = book.getCoverUrl() != null && !book.getCoverUrl().isBlank()
-                ? book.getCoverUrl() : "/images/home/cover-hoa-vang.jpg";
+                ? book.getCoverUrl()
+                : "/images/home/cover-hoa-vang.jpg";
 
         String loanCode = "LM-2026-" + String.format("%04d", loan.getId());
 
@@ -529,8 +564,7 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                 loan.getReturnedAt(),
                 librarianName,
                 booksStillOnLoan,
-                loan.getNote()
-        );
+                loan.getNote());
     }
 
     @Override

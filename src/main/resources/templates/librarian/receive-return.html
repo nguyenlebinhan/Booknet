@@ -153,10 +153,25 @@
                 </div>
 
                 <div class="bn-form-group">
-                  <label class="bn-form-label" for="checkout-copy-barcodes">Physical Copy Barcode(s)</label>
+                  <div class="bn-field-label-row">
+                    <label class="bn-form-label" for="checkout-copy-barcodes">Physical Copy Barcode(s)</label>
+                    <button type="button"
+                            class="bn-btn bn-btn-secondary bn-btn-sm bn-scan-trigger"
+                            data-scan-target="#checkout-copy-barcodes"
+                            data-scan-mode="append"
+                            data-scan-feedback="#checkout-scan-feedback"
+                            data-scan-title="Scan Copy Barcode(s) for Check-out">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                        <circle cx="12" cy="13" r="4"></circle>
+                      </svg>
+                      Scan Camera
+                    </button>
+                  </div>
                   <textarea id="checkout-copy-barcodes" name="copyBarcode" rows="2"
                             placeholder="Scan or enter barcodes separated by comma or new line (e.g. BC-001, BC-002)"
                             class="bn-form-textarea" required></textarea>
+                  <div id="checkout-scan-feedback" class="bn-scan-feedback" hidden></div>
                   <small style="display: block; color: var(--bn-muted); margin-top: 4px; font-size: 11px;"
                          th:text="${'For multi-book requests, enter one barcode per book (separated by comma or new line, in any order). All copies will be marked BORROWED with a ' + (policy != null ? policy.loanPeriodDays : 14) + '-day due date.'}">
                     For multi-book requests, enter one barcode per book (separated by comma or new line, in any order). All copies will be marked BORROWED with a 14-day due date.
@@ -193,8 +208,23 @@
 
               <form th:action="@{/staff/loans/return}" method="post">
                 <div class="bn-form-group">
-                  <label class="bn-form-label">Copy Barcode to Return *</label>
-                  <input type="text" name="barcode" th:value="${barcode}" placeholder="Scan copy barcode (e.g. BC-001)..." class="bn-form-input" required autofocus>
+                  <label class="bn-form-label" for="return-copy-barcode">Copy Barcode to Return *</label>
+                  <div class="bn-input-action-row">
+                    <input id="return-copy-barcode" type="text" name="barcode" th:value="${barcode}" placeholder="Scan copy barcode (e.g. BC-001)..." class="bn-form-input" required autofocus>
+                    <button type="button"
+                            class="bn-btn bn-btn-secondary bn-scan-trigger"
+                            data-scan-target="#return-copy-barcode"
+                            data-scan-mode="replace"
+                            data-scan-feedback="#return-scan-feedback"
+                            data-scan-title="Scan Copy Barcode to Return">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                        <circle cx="12" cy="13" r="4"></circle>
+                      </svg>
+                      Scan
+                    </button>
+                  </div>
+                  <div id="return-scan-feedback" class="bn-scan-feedback" hidden></div>
                 </div>
 
                 <div class="bn-form-group">
@@ -232,6 +262,42 @@
     </main>
   </div>
 </div>
+
+<dialog id="bn-barcode-scanner-dialog" class="bn-scanner-dialog" data-barcode-scanner-dialog>
+  <div class="bn-scanner-header">
+    <h3 class="bn-scanner-title" data-scanner-title>Scan Book Barcode</h3>
+    <button type="button" class="bn-btn bn-btn-secondary bn-btn-sm" data-scanner-close>Close</button>
+  </div>
+  <div class="bn-scanner-body">
+    <div class="bn-scanner-controls">
+      <select class="bn-form-select" data-scanner-camera-select aria-label="Select camera">
+        <option value="">Default camera</option>
+      </select>
+      <label class="bn-btn bn-btn-secondary bn-btn-sm bn-file-upload-label">
+        <span>Scan Image</span>
+        <input type="file" accept="image/*" data-scanner-file-input>
+      </label>
+    </div>
+
+    <div id="bn-barcode-reader-region" class="bn-scanner-viewport"></div>
+
+    <div class="bn-scanner-status" data-scanner-status>
+      Starting camera...
+    </div>
+
+    <div class="bn-scanner-chips" data-scanner-chips hidden></div>
+
+    <div class="bn-scanner-footer">
+      <small style="font-size: 11px; color: var(--bn-muted);">
+        Supports Code 128, Code 39, EAN-13 &amp; QR codes.
+      </small>
+      <button type="button" class="bn-btn bn-btn-primary bn-btn-sm" data-scanner-close>Done</button>
+    </div>
+  </div>
+</dialog>
+
+<script th:src="@{/js/vendor/html5-qrcode.min.js}"></script>
+<script th:src="@{/js/barcode-scanner.js}"></script>
 
 </body>
 </html>

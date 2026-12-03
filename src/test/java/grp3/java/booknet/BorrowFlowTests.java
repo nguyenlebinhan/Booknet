@@ -188,7 +188,7 @@ class BorrowFlowTests {
                         .param("bookIds", String.valueOf(sampleBook.getId()))
                         .param("termsAccepted", "true"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/?loan_requested=true"))
+                .andExpect(redirectedUrl("/member/my-books"))
                 .andExpect(flash().attributeExists("successMessage"));
 
         List<Reservation> reservations = reservationRepository.findAll();

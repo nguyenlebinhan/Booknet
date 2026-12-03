@@ -119,7 +119,7 @@ public class BorrowController {
             borrowService.submitBorrowRequest(userId, form);
             redirectAttributes.addFlashAttribute("successMessage",
                     "Your loan request has been sent to the librarians. Please visit the circulation desk to collect your book(s).");
-            return "redirect:/?loan_requested=true";
+            return "redirect:/member/my-books";
         } catch (AccountException e) {
             log.warn("Borrow request rejected: {}", e.getMessage());
             try {

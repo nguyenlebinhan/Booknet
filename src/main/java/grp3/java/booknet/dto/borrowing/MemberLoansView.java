@@ -31,6 +31,14 @@ public record MemberLoansView(
             long totalCopies,
             LocalDateTime savedAt
     ) {}
+    public record LoanBookEntry(
+            Long bookId,
+            String bookTitle,
+            String authors,
+            String coverUrl,
+            String barcode
+    ) {}
+
     public record LoanItem(
             Long loanId,
             String loanCode,
@@ -39,6 +47,7 @@ public record MemberLoansView(
             String authors,
             String coverUrl,
             String barcode,
+            List<LoanBookEntry> books,
             LocalDate loanDate,
             LocalDate dueDate,
             String statusText,

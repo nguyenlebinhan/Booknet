@@ -186,8 +186,9 @@
               <h2 class="bn-panel-title">Receive Book Return &amp; Issue Receipt</h2>
             </div>
             <div style="padding: 24px;">
-              <p style="font-size: 13px; color: var(--bn-muted); margin-top: 0; margin-bottom: 20px;">
-                Scan the returned book barcode. The system calculates late fees (2.000 VNĐ/day), records damaged/lost fees, creates an official Return Receipt, and unlocks reservations.
+              <p style="font-size: 13px; color: var(--bn-muted); margin-top: 0; margin-bottom: 20px;"
+                 th:text="${'Scan the returned book barcode. The system calculates late fees (' + #numbers.formatDecimal(policy != null and policy.dailyFineRate != null ? policy.dailyFineRate : 5000, 1, 'COMMA', 0, 'POINT') + ' VNĐ/day), records damaged/lost fees, creates an official Return Receipt, and unlocks reservations.'}">
+                Scan the returned book barcode. The system calculates late fees (5,000 VNĐ/day), records damaged/lost fees, creates an official Return Receipt, and unlocks reservations.
               </p>
 
               <form th:action="@{/staff/loans/return}" method="post">
@@ -212,7 +213,7 @@
 
                 <div style="background: var(--bn-paper); border: 1px solid var(--bn-line); border-radius: 8px; padding: 16px; margin-bottom: 20px; font-size: 12px; color: var(--bn-ink);">
                   <div style="font-weight: 600; margin-bottom: 6px;">Library Fine Rates:</div>
-                  <div>• Overdue rate: <strong>2.000 VNĐ / day</strong> after due date</div>
+                  <div>• Overdue rate: <strong th:text="${#numbers.formatDecimal(policy != null and policy.dailyFineRate != null ? policy.dailyFineRate : 5000, 1, 'COMMA', 0, 'POINT') + ' VNĐ / day'}">5,000 VNĐ / day</strong> after due date</div>
                   <div>• Damaged copy fee: <strong>50.000 VNĐ</strong></div>
                   <div>• Lost copy replacement fee: <strong>100.000 VNĐ</strong></div>
                   <div style="margin-top: 8px; color: var(--bn-muted);">* Unpaid fines will automatically attach to patron's profile upon receipt generation.</div>

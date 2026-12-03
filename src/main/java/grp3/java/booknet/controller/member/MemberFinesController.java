@@ -6,6 +6,7 @@ import grp3.java.booknet.entity.book_service.Fine;
 import grp3.java.booknet.enums.book_service.FineStatus;
 import grp3.java.booknet.exception.account.AccountException;
 import grp3.java.booknet.security.principal.AccountPrincipal;
+import grp3.java.booknet.service.admin.CirculationPolicyService;
 import grp3.java.booknet.service.fine.FineService;
 import grp3.java.booknet.service.payos.PayOsService;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,7 @@ public class MemberFinesController {
     private final FineService fineService;
     private final PayOsService payOsService;
     private final PayOsProperties payOsProperties;
+    private final CirculationPolicyService policyService;
 
     // ── List fines ───────────────────────────────────────────────────────────
 
@@ -64,6 +66,7 @@ public class MemberFinesController {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         model.addAttribute("fines", fines);
+        model.addAttribute("policy", policyService.getPolicy());
         model.addAttribute("totalUnpaid", totalUnpaid);
         model.addAttribute("totalEstimated", totalEstimated);
         model.addAttribute("totalPaid", totalPaid);

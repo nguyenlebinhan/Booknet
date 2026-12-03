@@ -80,7 +80,7 @@ public class MemberManagementController {
                 .filter(grp3.java.booknet.dto.member.MemberFineDto::isEstimated).map(grp3.java.booknet.dto.member.MemberFineDto::amount)
                 .filter(java.util.Objects::nonNull).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add)));
         common(model, admin, demo);
-        if(admin){if(!model.containsAttribute("profileForm"))model.addAttribute("profileForm",new grp3.java.booknet.dto.user.request.ProfileUpdateRequest(person.fullName(),person.phone(),person.address(),demo ? null : accounts.profile(id).avatarUrl()));model.addAttribute("activities",audits.findAll(org.springframework.data.domain.Sort.by("createdAt").descending()).stream().filter(a->a.getTargetId().equals(id)).limit(20).toList());return "member/admin-details";}
+        if(admin){if(!model.containsAttribute("profileForm"))model.addAttribute("profileForm",new grp3.java.booknet.dto.user.request.ProfileUpdateRequest(person.fullName(),person.phone(),person.address(),demo ? null : accounts.profile(id).avatarUrl(),null));model.addAttribute("activities",audits.findAll(org.springframework.data.domain.Sort.by("createdAt").descending()).stream().filter(a->a.getTargetId().equals(id)).limit(20).toList());return "member/admin-details";}
         return "member/details";
     }
 

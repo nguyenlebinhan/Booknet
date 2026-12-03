@@ -458,4 +458,23 @@ class LoanServiceFlowTests {
                     .replace("src=\"/images/","src=\""+assets+"images/").replace("src=\"/js/","src=\""+assets+"js/"));
         }
     }
+
+    @Test
+    void receiveReturnDeskRendersCameraBarcodeScannerAndStaticScripts() throws Exception {
+        mvc.perform(get("/staff/loans/receive-return"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-scan-target=\"#checkout-copy-barcodes\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-scan-mode=\"append\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-scan-target=\"#return-copy-barcode\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-scan-mode=\"replace\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"bn-barcode-scanner-dialog\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/vendor/html5-qrcode.min.js")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/js/barcode-scanner.js")));
+
+        mvc.perform(get("/js/vendor/html5-qrcode.min.js"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/js/barcode-scanner.js"))
+                .andExpect(status().isOk());
+    }
 }

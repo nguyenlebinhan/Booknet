@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My profile | booknet Library</title>
+  <style>
+    .avatar-preview { width: 100px; height: 100px; border-radius: 8px; object-fit: cover; margin-top: 12px; border: 1px solid var(--bn-line); }
+    .avatar-upload-wrapper { margin-top: 8px; }
+  </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Noto+Serif:wght@400;500;600&amp;display=swap" rel="stylesheet">
@@ -31,7 +35,7 @@
       <div class="account-email"><div><span class="auth-label">Email address</span><p th:text="${profile.email}"></p></div><span class="mg-badge positive" th:if="${profile.emailVerified}">Verified</span><span class="mg-badge warning" th:unless="${profile.emailVerified}">Not verified</span></div>
       <div th:if="${successMessage != null}" th:text="${successMessage}" class="auth-notice auth-notice-success" role="status"></div>
       <div th:if="${errorMessage != null}" th:text="${errorMessage}" class="auth-notice auth-notice-error" role="alert"></div>
-      <form class="auth-form" th:action="@{/account/profile}" th:object="${profileForm}" method="post">
+      <form class="auth-form" th:action="@{/account/profile}" th:object="${profileForm}" method="post" enctype="multipart/form-data">
         <div th:if="${#fields.hasAnyErrors()}" class="auth-notice auth-notice-error" role="alert">
           <p th:each="error : ${#fields.allErrors()}" th:text="${error}"></p>
         </div>
@@ -55,9 +59,11 @@
             </div>
           </div>
           <div class="auth-field">
-            <label for="avatarUrl" class="auth-label">Avatar URL</label>
-            <div class="auth-input-box" th:classappend="${#fields.hasErrors('avatarUrl')} ? 'has-error'">
-              <input type="url" th:field="*{avatarUrl}" class="auth-input" placeholder="https://example.com/avatar.png" maxlength="500">
+            <label for="avatarFile" class="auth-label">Profile picture</label>
+            <div class="avatar-upload-wrapper">
+              <input type="file" id="avatarFile" name="avatarFile" class="auth-input" accept="image/*" onchange="previewAvatar(event)">
+              <small style="color: var(--bn-muted); display: block; margin-top: 6px;">JPG, PNG or GIF. Max 5MB.</small>
+              <img id="avatarPreview" class="avatar-preview" th:if="${profile.avatarUrl}" th:src="${profile.avatarUrl}" alt="Preview">
             </div>
           </div>
         </div>
@@ -84,5 +90,27 @@
 </main>
 <footer th:replace="~{shared/footer :: footer-section}"></footer>
 <script th:src="@{/js/auth.js}"></script>
+<script>
+  function previewAvatar(event) {
+    const file = event.target.files[0];
+    const preview = document.getElementById('avatarPreview');
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        if (!preview) {
+          const img = document.createElement('img');
+          img.id = 'avatarPreview';
+          img.className = 'avatar-preview';
+          img.alt = 'Preview';
+          event.target.parentElement.appendChild(img);
+          img.src = e.target.result;
+        } else {
+          preview.src = e.target.result;
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+</script>
 </body>
 </html>

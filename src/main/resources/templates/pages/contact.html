@@ -235,7 +235,7 @@
             <h3>How long can I borrow a book, and can I renew it?</h3>
           </div>
           <p class="faq-answer">
-            The standard loan period is <strong>14 days</strong> per book. If no other reader has reserved it, you can renew for another 14 days through your online account.
+            The standard loan period is <strong th:text="${(policy != null ? policy.loanPeriodDays : 14) + ' days'}">14 days</strong> per book. If no other reader has reserved it, you can renew for another <span th:text="${(policy != null ? policy.renewPeriodDays : 7) + ' days'}">7 days</span> through your online account.
           </p>
         </div>
 
@@ -245,7 +245,7 @@
             <h3>How are overdue fines calculated?</h3>
           </div>
           <p class="faq-answer">
-            Overdue fines are VND 2,000 per book per day. You can pay through VietQR in your account or at the library service desk.
+            Overdue fines are <span th:text="${'VND ' + #numbers.formatDecimal(policy != null and policy.dailyFineRate != null ? policy.dailyFineRate : 5000, 1, 'COMMA', 0, 'POINT')}">VND 5,000</span> per book per day. You can pay through VietQR in your account or at the library service desk.
           </p>
         </div>
 

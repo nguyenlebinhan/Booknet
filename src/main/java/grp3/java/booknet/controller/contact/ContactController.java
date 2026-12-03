@@ -1,6 +1,8 @@
 package grp3.java.booknet.controller.contact;
 
 import grp3.java.booknet.dto.contact.ContactForm;
+import grp3.java.booknet.entity.book_service.CirculationPolicy;
+import grp3.java.booknet.service.admin.CirculationPolicyService;
 import grp3.java.booknet.service.contact.ContactMailService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequiredArgsConstructor
 public class ContactController {
     private final ContactMailService mail;
+    private final CirculationPolicyService policyService;
 
     @InitBinder("contactForm")
     void bindForm(WebDataBinder binder) {
@@ -29,6 +32,11 @@ public class ContactController {
     String activePage() {
         // Matches the navbar's highlight check; this is not a view name.
         return "contact";
+    }
+
+    @ModelAttribute("policy")
+    CirculationPolicy policy() {
+        return policyService.getPolicy();
     }
 
     @GetMapping

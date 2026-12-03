@@ -99,7 +99,7 @@
           <line x1="12" y1="8" x2="12.01" y2="8"></line>
         </svg>
         <p>
-          <strong>Policy Notice:</strong> Overdue fees are calculated at <strong>5,000 ₫/day/copy</strong> starting the day after due date.
+          <strong>Policy Notice:</strong> Overdue fees are calculated at <strong th:text="${#numbers.formatDecimal(policy != null and policy.dailyFineRate != null ? policy.dailyFineRate : 5000, 1, 'COMMA', 0, 'POINT') + ' ₫/day/copy'}">5,000 ₫/day/copy</strong> starting the day after due date.
           Fees for currently borrowed books remain <em>Estimated</em> until the physical copy is checked in at the circulation desk.
         </p>
       </div>

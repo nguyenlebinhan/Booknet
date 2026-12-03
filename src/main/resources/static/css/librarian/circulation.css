@@ -863,3 +863,172 @@
   font-weight: 700;
   color: var(--bn-danger);
 }
+
+/* ---------------- Barcode Camera Scanner ---------------- */
+.bn-field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.bn-field-label-row .bn-form-label {
+  margin-bottom: 0;
+}
+
+.bn-input-action-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.bn-input-action-row .bn-form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.bn-scan-trigger {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bn-scan-feedback {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #1b6329;
+  font-weight: 500;
+}
+
+.bn-scanner-dialog {
+  border: 1px solid var(--bn-line);
+  border-radius: 14px;
+  padding: 0;
+  width: min(520px, calc(100vw - 24px));
+  max-width: 100%;
+  background: var(--bn-surface);
+  color: var(--bn-ink);
+  box-shadow: 0 24px 60px rgba(16, 45, 39, 0.28);
+}
+
+.bn-scanner-dialog::backdrop {
+  background: rgba(16, 28, 24, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+.bn-scanner-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--bn-line);
+}
+
+.bn-scanner-title {
+  margin: 0;
+  font-family: var(--bn-font-serif);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bn-ink);
+}
+
+.bn-scanner-body {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bn-scanner-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.bn-scanner-controls .bn-form-select {
+  flex: 1;
+  min-width: 180px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.bn-scanner-viewport {
+  width: 100%;
+  min-height: 260px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #101b17;
+  border: 1px solid var(--bn-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bn-scanner-viewport video {
+  width: 100% !important;
+  border-radius: 8px;
+}
+
+.bn-scanner-status {
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bn-paper);
+  border: 1px solid var(--bn-line);
+  color: var(--bn-ink);
+}
+
+.bn-scanner-status.is-success {
+  background: #eaf5ea;
+  border-color: #b7e4bd;
+  color: #1b6329;
+}
+
+.bn-scanner-status.is-error {
+  background: #fdf0ed;
+  border-color: #f3c2bc;
+  color: var(--bn-danger);
+}
+
+.bn-scanner-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bn-scanner-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eaf5ea;
+  border: 1px solid #b7e4bd;
+  color: #1b6329;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bn-scanner-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.bn-file-upload-label {
+  position: relative;
+  overflow: hidden;
+}
+
+.bn-file-upload-label input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+

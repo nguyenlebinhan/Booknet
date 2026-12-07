@@ -352,7 +352,7 @@
                         <!-- Nếu hết sách thì dẫn sang xem chi tiết/reserve -->
                         <a th:unless="${fav.onShelf}"
                            th:href="@{/catalog/{id}(id=${fav.bookId})}"
-                           class="btn-action-disabled"
+                           class="btn-action-renew"
                            style="text-decoration: none; display: inline-block;">
                           View details
                         </a>

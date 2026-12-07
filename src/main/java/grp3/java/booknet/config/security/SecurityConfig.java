@@ -76,6 +76,7 @@ public class SecurityConfig {
                     "/catalog", "/catalog/*",
                     "/assistant",
                     "/covers/**",
+                    "/avatars/**",
                     "/about",
                     "/contact",
                     "/login",

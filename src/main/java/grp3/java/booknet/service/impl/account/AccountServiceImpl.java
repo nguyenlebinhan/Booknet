@@ -23,8 +23,13 @@ import org.springframework.mail.MailException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -34,6 +39,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -46,6 +52,9 @@ public class AccountServiceImpl implements AccountService {
     private final PasswordEncoder passwords;
     private final AccountMailService mail;
     private final Clock clock;
+
+    @org.springframework.beans.factory.annotation.Value("${app.storage.avatars-location:uploads/avatars}")
+    private String avatarsLocation;
 
     public static String normalizeEmail(String email) {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
@@ -175,12 +184,31 @@ public class AccountServiceImpl implements AccountService {
         if (name.length() < 2) {
             throw new AccountException(HttpStatus.BAD_REQUEST, "Full name must contain at least 2 characters.");
         }
-        // Explicit allowlist: email, password, role, provider and status cannot be changed here.
         user.setFullName(name);
         user.setPhone(trimNullable(request.phone()));
         user.setAddress(trimNullable(request.address()));
-        user.setAvatarUrl(trimNullable(request.avatarUrl()));
+
+        if (request.avatarFile() != null && !request.avatarFile().isEmpty()) {
+            String avatarUrl = saveAvatarFile(request.avatarFile(), userId);
+            user.setAvatarUrl(avatarUrl);
+        } else if (request.avatarUrl() != null && !request.avatarUrl().isEmpty()) {
+            user.setAvatarUrl(trimNullable(request.avatarUrl()));
+        }
+
         return ProfileResponse.from(user, identities.existsByUser_IdAndProvider(userId, AuthProvider.GOOGLE));
+    }
+
+    private String saveAvatarFile(MultipartFile file, Long userId) {
+        try {
+            String filename = UUID.randomUUID() + "_" + System.currentTimeMillis();
+            Path uploadDir = Paths.get(avatarsLocation).toAbsolutePath().normalize();
+            Files.createDirectories(uploadDir);
+            Path filePath = uploadDir.resolve(filename);
+            Files.write(filePath, file.getBytes());
+            return "/avatars/" + filename;
+        } catch (IOException ex) {
+            throw new AccountException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to upload avatar image.");
+        }
     }
 
     private void replacePassword(User user, String newPassword) {

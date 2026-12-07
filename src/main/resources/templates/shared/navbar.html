@@ -40,7 +40,12 @@
       <span class="bn-account-divider"></span>
       <div class="bn-user">
         <button type="button" class="bn-user-button" id="bn-user-button" aria-expanded="false" aria-controls="bn-user-menu">
-          <span class="bn-avatar" th:with="uname=${#authentication.name}" th:text="${#strings.length(uname) > 0 ? #strings.toUpperCase(#strings.substring(uname, 0, 1)) : 'U'}">U</span>
+          <th:block th:if="${userAvatarUrl}">
+            <img class="bn-avatar bn-avatar-image" th:src="${userAvatarUrl}" alt="Profile picture">
+          </th:block>
+          <th:block th:unless="${userAvatarUrl}">
+            <span class="bn-avatar" th:with="uname=${#authentication.name}" th:text="${#strings.length(uname) > 0 ? #strings.toUpperCase(#strings.substring(uname, 0, 1)) : 'U'}">U</span>
+          </th:block>
           <span class="bn-user-name" sec:authentication="name">User</span>
           <img th:src="@{/images/home/chevron-down.svg}" width="15" height="15" alt="">
         </button>

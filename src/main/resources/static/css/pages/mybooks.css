@@ -502,7 +502,8 @@
   transition: all 0.15s ease;
 }
 
-.btn-action-renew:hover:not(:disabled) {
+.btn-action-renew:hover:not(:disabled),
+.btn-action-renew[href]:hover {
   border-color: var(--bn-forest);
   color: var(--bn-forest);
 }

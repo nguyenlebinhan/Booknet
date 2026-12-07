@@ -45,7 +45,7 @@ public class AccountController {
         ProfileResponse profile = accounts.profile(AccountPrincipal.id(authentication));
         model.addAttribute("profile", profile);
         model.addAttribute("profileForm", new ProfileUpdateRequest(
-                profile.fullName(), profile.phone(), profile.address(), profile.avatarUrl()));
+                profile.fullName(), profile.phone(), profile.address(), profile.avatarUrl(), null));
         return "account/profile";
     }
 

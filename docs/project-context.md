@@ -1,9 +1,113 @@
 # Context dự án Booknet
 
 > Tài liệu để mention khi giao việc tiếp theo: `@docs/project-context.md`.
-> Cập nhật ngày 16/11/2026; bổ sung trạng thái trang quản lý sách và kết quả kiểm thử mới nhất.
+> Cập nhật ngày 07/12/2026 trên nhánh `QuanVH-Librarian-Circulation`, tập trung vào nghiệp vụ lưu thông sách.
 > Đây là ảnh chụp trạng thái dự án, không xác nhận nhánh đã merge vào `main`.
 > Trước mỗi công việc, đọc lại source liên quan và Git diff vì dự án có thể đã thay đổi.
+
+## Circulation desk workflows — 7 December 2026
+
+Booknet has four business actors: Guest, Member, Librarian, and Admin. These circulation diagrams show the Member and Librarian roles. See [Main Business Processes](main-business-processes.html) for the full set.
+
+### 1. Borrowing and checkout
+
+```mermaid
+flowchart TB
+    subgraph member[Member]
+        BStart([Start])
+        B1["Submit a borrow request"]
+        B5["Come to the desk for pickup"]
+        B8["Receive the books and due date"]
+        BEnd([End])
+    end
+    subgraph librarian[Librarian]
+        B3{"Approve the request?"}
+        B4["Record the rejection and reason"]
+        B6["Verify the member and scan each copy barcode"]
+    end
+    BStart --> B1 -->|Pending review| B3
+    B3 -->|Reject| B4 --> BEnd
+    B3 -->|Approve| B5 --> B6 --> B8 --> BEnd
+```
+
+### 2. Reservation and pickup
+
+```mermaid
+flowchart TB
+    subgraph member[Member]
+        RStart([Start])
+        R1["Reserve a title with no available copies"]
+        R4["Check pickup status"]
+        R5{"Pick up in time?"}
+        R7["Receive the book and due date"]
+        R8["Cancel or let the hold expire"]
+        REnd([End])
+    end
+    subgraph librarian[Librarian]
+        R3["Place an available copy on hold"]
+        R6["Verify the member and confirm pickup"]
+    end
+    RStart --> R1
+    R1 -->|Manual hold| R3 --> R4
+    R1 -->|Automatic hold| R4
+    R4 --> R5
+    R5 -->|Yes| R6 --> R7 --> REnd
+    R5 -->|No| R8 --> REnd
+```
+
+### 3. Return and receipt
+
+```mermaid
+flowchart TB
+    subgraph member[Member]
+        TStart([Start])
+        T1["Return the book or report it lost at the desk"]
+    end
+    subgraph librarian[Librarian]
+        T2["Enter the copy barcode and assess condition"]
+        T3{"What is the copy's condition?"}
+        T4["Confirm good condition"]
+        T5["Record damage or loss"]
+        T6["View or print the receipt"]
+        TEnd([End])
+    end
+    TStart --> T1 --> T2 --> T3
+    T3 -->|Good| T4 --> T6
+    T3 -->|Damaged or lost| T5 --> T6
+    T6 --> TEnd
+```
+
+### Business rules and source references
+
+- **Borrowing and renewal.** `/loans/confirm` creates a `PENDING` borrow request and one `PENDING` reservation for each title.
+  At `/staff/loans`, librarians approve or reject requests. Checkout requires one `AVAILABLE` copy barcode per requested title.
+  Booknet rechecks card status, loan limits, unpaid fines and overdue items before creating the loan and its items. It marks the
+  copies `BORROWED`, the request `COMPLETED` and matching reservations `FULFILLED`. A librarian can renew an active loan item
+  once if it is within its due date and no other member has a `PENDING` reservation for the title.
+  [BorrowServiceImpl](../src/main/java/grp3/java/booknet/service/impl/borrowing/BorrowServiceImpl.java),
+  [LoanServiceImpl](../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java).
+- **Reservations.** Members can reserve a title at `/member/reservations` when all circulating copies are unavailable.
+  At `/staff/reservations`, librarians can hold an available copy for a selected request and confirm pickup for an eligible member.
+  Automatic assignment on return, addition or restoration follows FIFO by `reservedAt`, then `id`. A held copy becomes `RESERVED`,
+  and the reservation becomes `READY` with a pickup deadline and a member notification. Pickup marks the reservation `FULFILLED`.
+  When a hold is canceled or expires, Booknet reassigns the copy or marks it `AVAILABLE`.
+  [ReservationServiceImpl](../src/main/java/grp3/java/booknet/service/impl/reservation/ReservationServiceImpl.java).
+- **Returns and fines.** At `/staff/loans/receive-return`, the librarian processes each borrowed copy by barcode. Members can
+  optionally submit a return request through My Books. Booknet closes the parent loan once every loan item has been processed.
+  Each check-in generates a return receipt and records an `UNPAID` fine when a late, damage or loss fee applies. Librarians confirm
+  desk payments at `/staff/fines`. Members can pay through PayOS when the integration is configured.
+  [LibrarianCirculationController](../src/main/java/grp3/java/booknet/controller/librarian/LibrarianCirculationController.java),
+  [StaffFinesController](../src/main/java/grp3/java/booknet/controller/staff/StaffFinesController.java).
+- **Permissions and policy.** The staff Loans and Reservations pages require the `CIRCULATION` authority. Admins can configure
+  the loan limit (5 copies), loan period (14 days), renewal period (7 days), hold period (2 days) and late fee (VND 5,000 per copy
+  per day) at `/admin/settings`. Check-in applies fixed fees of VND 50,000 for damage and VND 100,000 for loss.
+  [SecurityConfig](../src/main/java/grp3/java/booknet/config/security/SecurityConfig.java),
+  [CirculationPolicy](../src/main/java/grp3/java/booknet/entity/book_service/CirculationPolicy.java).
+- **Current implementation.** Rejecting a borrow request updates its status and reason. The checkout form lists `APPROVED`
+  requests, and the service also accepts `PENDING` requests. `/member/loans/{id}/return/confirm` confirms a return at the loan
+  level. The diagram shows the per-copy check-in at `/staff/loans/return`.
+  [LoanServiceImpl](../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java),
+  [MemberLoanServiceImpl](../src/main/java/grp3/java/booknet/service/impl/borrowing/MemberLoanServiceImpl.java).
 
 ## Cập nhật Contact và mật khẩu Google — 16/11/2026
 
@@ -19,7 +123,7 @@ Phần này thay thế các mô tả cũ bên dưới về Contact chưa gửi m
 - Tài khoản có password hash được đăng nhập bằng email/mật khẩu, không phụ thuộc provider gốc.
   Forgot/reset hỗ trợ tài khoản Google đang hoạt động, đã xác thực. Google identity và user ID được giữ nguyên.
   Đặt/đổi/reset mật khẩu tăng `auth_version` và thu hồi phiên cũ; không tự gộp tài khoản trùng email.
-- Bộ test hiện có 125 trường hợp, bao gồm 4 test khởi tạo tài khoản seed. Test dùng H2 và mock Google/SMTP;
+- Lần kiểm thử ngày 16/11/2026 có 125 trường hợp, bao gồm 4 test khởi tạo tài khoản seed. Test dùng H2 và mock Google/SMTP;
   kết quả đạt không chứng minh toàn bộ luồng Google/nhận thư thực tế. Chi tiết: [account-api.md](account-api.md).
 
 ## Catalog công khai — 16/11/2026
@@ -28,8 +132,8 @@ Phần này thay thế các mô tả cũ bên dưới về Contact chưa gửi m
   sách `PUBLISHED`; librarian/admin còn thấy sách nháp và ngừng phát hành để tiếp tục quản lý sách.
   Sách đã xóa không hiển thị. Có lọc thể loại, trạng thái bản sao, ngôn ngữ và năm xuất bản; sắp xếp
   theo mới thêm, tên sách hoặc năm xuất bản; phân trang 6 sách.
-- Số bản sao và khả năng mượn/đặt trước lấy từ trạng thái `BookCopy`, không dùng dữ liệu mẫu.
-  Sắp xếp theo độ phổ biến chưa có vì hệ thống chưa lưu hoặc tổng hợp lượt xem/mượn cho mục đích đó.
+- Số bản sao và khả năng mượn/đặt trước lấy từ trạng thái `BookCopy`.
+  Source hiện tại có trang chi tiết `/catalog/{id}` và tùy chọn `Most popular` dựa vào số lượt mượn.
 - Ô tìm kiếm và các liên kết Explore trên Home mở trang catalog. Các sách trưng bày khác trên Home
   vẫn là nội dung mẫu, không đại diện cho kết quả tìm kiếm hay tồn kho thật.
 - Category được dùng làm genre trong catalog; quản lý danh sách và tạo category ở `/admin/categories`.
@@ -61,8 +165,7 @@ Phần này thay thế các mô tả cũ bên dưới về Contact chưa gửi m
   Storage có interface để thay implementation local bằng S3 về sau; chưa có AWS integration.
 - Quyền quản lý sách dành cho `ROLE_LIBRARIAN` và `ROLE_ADMIN`; các trang `/admin/**` khác vẫn theo
   quy tắc admin hiện có. Các test MVC kiểm tra quyền librarian/admin và render template nguồn.
-- Không hiển thị checkbox đặt trước
-  khi hết bản sao vì mô hình hiện tại không có thuộc tính tương ứng.
+- Catalog và trang chi tiết có nút `Reserve book` cho thành viên có quyền `RESERVE` khi đầu sách đủ điều kiện đặt trước.
 
 ## Local seed accounts — 16/11/2026
 
@@ -78,7 +181,7 @@ Phần này thay thế các mô tả cũ bên dưới về Contact chưa gửi m
 
 - Đăng nhập bằng `ROLE_ADMIN` mở `/admin/dashboard`; member/librarian giữ redirect hiện có.
 - Dashboard hiển thị số liệu hiện tại từ database (sách đã xuất bản, thành viên, bản sao đang mượn,
-  khoản mượn quá hạn, sách nháp và reservation chờ duyệt). Không có số liệu lịch sử/audit giả.
+  khoản mượn quá hạn, sách nháp và reservation chờ bản sao). Không có số liệu lịch sử/audit giả.
 - Sidebar liên kết đến các trang đã hoạt động; tính năng chưa có backend được đánh dấu chưa khả dụng.
 - Guest/member tiếp tục dùng navbar; admin và librarian dùng sidebar trên các trang chung và trang quản lý.
 
@@ -128,34 +231,44 @@ src/main/java/grp3/java/booknet/
     account/                   # Đăng nhập, hồ sơ, xác minh và liên kết tài khoản
     admin/                     # Dashboard quản trị
     book/                      # Quản lý sách và bản sao
-    borrowing/                 # Yêu cầu mượn
+    borrowing/                 # Yêu cầu mượn và My Books
     catalog/                   # Duyệt danh mục
     contact/                   # Liên hệ
     home/                      # Trang chủ
+    librarian/                 # Duyệt, bàn giao, gia hạn và tiếp nhận bản sao
     member/                    # Quản lý thành viên
+    notification/              # Thông báo nghiệp vụ và email
+    reservation/               # Đặt trước và quản lý hàng đợi
+    staff/                     # Thu phạt và báo cáo lưu thông
   dto/
     admin/                     # Dữ liệu dashboard
     book/                      # Form và dữ liệu sách/bản sao
     borrowing/                 # Form và dữ liệu yêu cầu mượn
     catalog/                   # Bộ lọc và kết quả catalog
     contact/                   # Form liên hệ
+    loan/                      # Dữ liệu quầy mượn/trả và biên nhận
     member/                    # Dữ liệu danh sách/chi tiết thành viên
+    reservation/               # Dữ liệu hàng đợi, giữ sách và nhận sách
     user/                      # Request/response tài khoản
       legacy/                  # DTO cũ chưa được gỡ bỏ
   service/
     account/                   # Tài khoản, xác thực, email và Google
     admin/                     # Dashboard quản trị
     book/                      # Sách và bản sao
-    borrowing/                 # Yêu cầu mượn
+    borrowing/                 # Mượn, trả và gia hạn
     catalog/                   # Duyệt danh mục
     contact/                   # Gửi liên hệ
+    fine/                      # Tính, chốt và thu phạt
     member/                    # Danh sách thành viên
+    reservation/               # Đặt trước và phân bổ bản sao
     impl/
       account/                 # Cài đặt service tài khoản
       admin/                   # Cài đặt dashboard
       book/                    # Cài đặt sách và bản sao
-      borrowing/               # Cài đặt yêu cầu mượn
+      borrowing/               # Cài đặt yêu cầu mượn và lưu thông tại quầy
       catalog/                 # Cài đặt catalog
+      fine/                    # Cài đặt nghiệp vụ phạt
+      reservation/             # Cài đặt hàng đợi đặt trước
   security/
     dto/                       # Principal details
     principal/                 # Principal local/OAuth/OIDC
@@ -165,7 +278,7 @@ src/main/java/grp3/java/booknet/
     BaseEntity.java            # Trường và auditing dùng chung
     user/                      # User, OAuthIdentity, AccountToken
     book/                      # Book, BookCopy, Author, Category, Publisher
-    book_service/              # Loan, Reservation, Fine
+    book_service/              # BorrowRequest, Loan/LoanItem, Reservation, ReturnReceipt, Fine, CirculationPolicy
     notification/              # Notification
   repository/
     user/                      # Repository tài khoản
@@ -189,11 +302,14 @@ src/main/resources/
       fragments/               # Sidebar dashboard
       dashboard.html
     auth/                       # Đăng nhập, đăng ký, khôi phục mật khẩu
-    borrowing/                  # Xác nhận mượn sách
+    borrowing/                  # Xác nhận mượn, My Books và chi tiết trả sách
     catalog/                    # Duyệt danh mục
+    librarian/                  # Quầy mượn/trả và biên nhận
     member/                     # Danh sách, chi tiết và fragments quản lý thành viên
     pages/                      # Home, About, Contact
+    reservation/                # Đặt trước của thành viên và quản lý tại quầy
     shared/                     # Navbar, footer và fragments auth dùng chung
+    staff/                      # Quản lý phạt và báo cáo lưu thông
   static/css/
     admin/                     # Dashboard and book management
     base/                      # Design tokens and shared base styles
@@ -204,13 +320,12 @@ src/main/resources/
   static/images/               # Ảnh và icon đang dùng
   application*.properties      # Cấu hình chung, local, prod
 
-src/test/java/grp3/java/booknet/ # Kiểm thử ứng dụng, tài khoản, Google và Thymeleaf
+src/test/java/grp3/java/booknet/ # Kiểm thử tài khoản, catalog, lưu thông và Thymeleaf
 src/test/resources/            # application-test.properties, H2 riêng
 docs/                          # Context dự án và tài liệu luồng tài khoản
 ```
 
-Templates được nhóm theo chức năng trong các thư mục `account/`, `admin/`, `auth/`, `borrowing/`,
-`catalog/`, `member/`, `pages/` và `shared/`; tên view và fragment Thymeleaf dùng đường dẫn tương ứng.
+Templates được nhóm theo chức năng. Tên view và fragment Thymeleaf dùng đường dẫn tương ứng.
 About/Contact giữ giao diện từ main, đã dịch nội dung, nhãn form, FAQ và mô tả ảnh sang tiếng Anh.
 `pages/about.html` và `pages/contact.html` dùng `lang="en"` và fragment từ `shared/`. Contact dùng `auth.js`
 cho HTML validation tiếng Anh và bản đồ nhúng đặt ngôn ngữ English. Contact gửi email đồng bộ qua SMTP,
@@ -228,14 +343,15 @@ Giữ đúng tên và chữ hoa/thường khi tham chiếu fragment để tránh
 | Email và mật khẩu | Xác thực/gửi lại email, quên/reset và đổi mật khẩu qua form Thymeleaf | SMTP thật cần kiểm tra môi trường |
 | Hồ sơ cá nhân | Service, DTO, form Thymeleaf xem/cập nhật hồ sơ và link menu | Chưa xác nhận triển khai thực tế |
 | Home | Có giao diện, dữ liệu trưng bày mẫu và trạng thái/liên kết Google; ô tìm kiếm mở `/catalog` | Kệ sách/genre trưng bày trên Home vẫn là dữ liệu mẫu |
-| Catalog | Trang công khai `/catalog` tìm kiếm sách đã xuất bản, lọc genre/trạng thái/ngôn ngữ/năm, sắp xếp và phân trang; số lượng bản sao lấy từ DB | Chưa có dữ liệu lượt xem/mượn tổng hợp để xếp hạng phổ biến hoặc trang chi tiết sách |
+| Catalog | Tìm kiếm, lọc, sắp xếp và phân trang ở `/catalog`, chi tiết ở `/catalog/{id}`, tồn kho từ DB và xếp hạng phổ biến dựa vào lượt mượn | — |
 | Quản lý sách | CRUD quản trị sách/bản sao, service, repository và kiểm thử | — |
-| Yêu cầu mượn | Form `/loans/confirm`; POST tạo `Reservation` trạng thái PENDING sau khi kiểm tra quota, fine và CSRF | Chưa có quy trình thủ thư duyệt, phát hành bản sao hoặc trả/gia hạn |
-| Quản lý thành viên | Danh sách/tìm kiếm/chi tiết tại `/staff/members` và `/admin/users`; role/permission kiểm thử | Bộ lọc circulation chỉ chạy ở preview; điều khiển cập nhật role/trạng thái trên UI đang disabled, chưa có backend mutation |
-| Đặt trước | Repository và tạo reservation chờ duyệt từ yêu cầu mượn | Chưa có hủy/hàng chờ và xử lý reservation của thủ thư |
-| Tiền phạt | Entity và Repository `Fine` | Chưa có tính/phê duyệt/thanh toán phạt |
-| Thông báo | Entity và Repository `Notification` | Chưa có luồng thông báo nghiệp vụ/gửi nhắc |
-| Phân quyền | `ROLE_USER` được ánh xạ thành authority `ROLE_MEMBER`; có `ROLE_LIBRARIAN`, `ROLE_ADMIN` và quyền thành viên | Chưa có đầy đủ luồng kích hoạt thẻ, cập nhật vai trò/trạng thái và báo cáo |
+| Mượn, gia hạn và trả | `/loans/confirm` gửi yêu cầu. `/staff/loans` duyệt/từ chối, bàn giao theo barcode, gia hạn, nhận trả từng bản và lập biên nhận | Từ chối yêu cầu mượn hiện chưa hủy reservation được tạo kèm |
+| Quản lý thành viên | `/staff/members` và `/admin/users` có tìm kiếm, bộ lọc và chi tiết. Quyền riêng kiểm soát kích hoạt thẻ và thay đổi trạng thái/truy cập tài khoản | — |
+| Đặt trước | Hàng đợi theo đầu sách, giữ bản sao thủ công hoặc phân bổ FIFO tự động, bàn giao, hủy và xử lý hết hạn | — |
+| Tiền phạt | Ước tính phạt quá hạn, chốt phạt khi trả sách, xác nhận thu tại quầy và đối soát PayOS | PayOS thực tế phụ thuộc cấu hình và kết nối |
+| Thông báo | Thông báo đặt trước, lịch nhắc khoản mượn và trang gửi email nghiệp vụ | Gửi email thật phụ thuộc SMTP |
+| Phân quyền | `ROLE_USER` được ánh xạ thành authority `ROLE_MEMBER`. Quyền `CIRCULATION` dùng cho mượn/trả và đặt trước tại quầy | — |
+| Báo cáo lưu thông | `/staff/reports` tổng hợp mượn, trả, quá hạn và tiền phạt | — |
 
 Không coi nút, link menu hoặc dữ liệu mẫu trên Home là chứng cứ backend đã triển khai.
 About/Contact và `/catalog` có MVC route công khai.
@@ -353,7 +469,11 @@ mvn test
 mvn spring-boot:run
 ```
 
-Xác nhận ngày 16/11/2026 bằng JDK 21 và Maven Wrapper, profile `test`: **125 test đạt, không lỗi/skip**.
+Ngày 07/12/2026, **35 test H2 đạt** trong `BorrowFlowTests`, `LoanServiceFlowTests`, `ReservationFlowTests`,
+`CirculationPolicyIntegrationTests` và `PayOsIntegrationTests`. Đây là lần chạy nhóm test lưu thông.
+PayOS dùng dịch vụ giả lập trong integration test.
+
+Lần chạy toàn bộ ngày 16/11/2026 bằng JDK 21 và Maven Wrapper, profile `test` có **125 test đạt, không lỗi/skip**.
 Ba lớp `AdminBookControllerFeature1/2/3Tests` đạt 13/13, kiểm tra chuyển hướng URL cũ,
 render form, quyền librarian/admin và xuất bản. Toàn bộ test cũng bao gồm luồng tài khoản, OAuth,
 Contact, catalog, bản sao/vòng đời sách, mượn sách, thành viên và seed runner.

@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booknet | Main Business Processes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      --paper: #f5f5f5;
+      --ink: #2d3142;
+      --muted: #4f5d75;
+      --soft: #5a6580;
+      --rule: #bfc0c0;
+      --accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-sans); }
+    main { max-width: 1040px; margin: auto; padding: 56px clamp(16px, 3.85vw, 40px); }
+    header { padding-bottom: 24px; }
+    h1, h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; line-height: 1.12; }
+    h1 { font-size: clamp(2.5rem, 5vw, 4rem); }
+    h2 { display: flex; gap: 12px; align-items: baseline; font-size: 28px; }
+    .eyebrow, .number { font-family: var(--font-mono); letter-spacing: .13em; text-transform: uppercase; }
+    .eyebrow { font-size: 11px; font-weight: 500; color: var(--muted); margin: 0 0 12px; }
+    .number { color: var(--accent); font-size: 11px; }
+    .intro, .note { color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .intro { max-width: 64ch; margin: 12px 0 0; }
+    nav { border-block: 1px solid var(--rule); padding: 14px 0; }
+    nav ol { list-style: none; display: flex; gap: 8px 20px; flex-wrap: wrap; margin: 0; padding: 0; }
+    a { color: #2e5aa8; text-underline-offset: .15em; }
+    nav a { font-size: 13px; display: inline-block; padding: 4px 0; }
+    section { padding: 32px 0 22px; border-bottom: 1px solid var(--rule); scroll-margin-top: 24px; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { display: block; width: 100%; min-width: 960px; }
+    .lane, .arrow-label, .legend { fill: var(--soft); font-family: var(--font-mono); font-size: 8px; letter-spacing: .08em; dominant-baseline: central; }
+    .lane, .arrow-label { text-anchor: middle; }
+    .lane { fill: var(--ink); font-weight: 600; letter-spacing: .14em; }
+    .node { fill: var(--ink); font-family: var(--font-sans); font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+    .terminal { fill: var(--paper); }
+    .note { margin: 8px 0 0; max-width: 84ch; }
+    .sources { font-size: 12px; margin: 9px 0 0; line-height: 1.55; }
+    footer { color: var(--muted); font-size: 12px; padding-top: 24px; }
+    @media print {
+      nav { display: none; }
+      main { padding: 0; }
+      section { break-inside: avoid; }
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Booknet · Library operations</p>
+      <h1>Main Business Processes</h1>
+      <p class="intro">Seven workflows show the handoffs among Booknet’s four actors: Guest, Member, Librarian, and Admin.</p>
+    </header>
+    <nav aria-label="Business processes">
+      <ol>
+        <li><a href="#membership">01 Membership</a></li>
+        <li><a href="#catalog">02 Catalog</a></li>
+        <li><a href="#checkout">03 Checkout</a></li>
+        <li><a href="#reservation">04 Reservations</a></li>
+        <li><a href="#renewal">05 Renewal</a></li>
+        <li><a href="#return">06 Returns</a></li>
+        <li><a href="#payment">07 Fine payments</a></li>
+      </ol>
+    </nav>
+    <section id="membership" aria-labelledby="membership-heading">
+      <h2 id="membership-heading"><span class="number" aria-hidden="true">01</span>Member onboarding and card activation</h2>
+      <div class="diagram-container" tabindex="0" aria-label="Member onboarding and card activation swimlane. Scroll horizontally on a narrow screen.">
+        <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="membership-title membership-desc">
+          <title id="membership-title">Member onboarding and card activation</title>
+          <desc id="membership-desc">A guest registers and verifies their email, then the member presents identification and a librarian or admin activates their library card.</desc>
+          <defs>
+            <marker id="membership-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4f5d75"/></marker>
+            <marker id="membership-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#bf4520"/></marker>
+            <marker id="membership-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#2e5aa8"/></marker>
+          </defs>
+          <rect width="960" height="600" fill="#f5f5f5"/>
+          <rect x="40" y="40" width="220" height="512" fill="#f5f5f5"/>
+          <text class="lane" x="148" y="54">GUEST</text>
+          <rect x="260" y="40" width="220" height="512" fill="#ececec"/>
+          <text class="lane" x="368" y="54">MEMBER</text>
+          <rect x="480" y="40" width="220" height="512" fill="#f5f5f5"/>
+          <text class="lane" x="588" y="54">LIBRARIAN</text>
+          <rect x="700" y="40" width="220" height="512" fill="#ececec"/>
+          <text class="lane" x="808" y="54">ADMIN</text>
+          <line x1="40" y1="64" x2="920" y2="64" stroke="#bfc0c0"/>
+          <line x1="260" y1="40" x2="260" y2="552" stroke="#bfc0c0"/>
+          <line x1="480" y1="40" x2="480" y2="552" stroke="#bfc0c0"/>
+          <line x1="700" y1="40" x2="700" y2="552" stroke="#bfc0c0"/>
+          <path d="M 148 106 L 148 140" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#membership-arrow)"/>
+          <path d="M 148 188 L 148 212" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#membership-arrow)"/>
+          <path d="M 148 260 L 148 264 A 8 8 0 0 0 156 272 L 360 272 A 8 8 0 0 1 368 280 L 368 284" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#membership-arrow)"/>
+          <path d="M 452 308 L 504 308" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#membership-arrow)"/>
+          <path d="M 416 284 V 276 A 8 8 0 0 1 424 268 H 800 A 8 8 0 0 1 808 276 V 356" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#membership-arrow)"/>
+          <path d="M 588 332 L 588 372 A 8 8 0 0 1 580 380 L 376 380 A 8 8 0 0 0 368 388 L 368 428" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#membership-arrow)"/>
+          <path d="M 808 404 L 808 444 A 8 8 0 0 1 800 452 L 452 452" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#membership-arrow)"/>
+          <path d="M 368 476 L 368 510" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#membership-arrow)"/>
+          <rect x="156" y="194" width="64" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="188" y="200">EMAIL LINK</text>
+          <rect x="454" y="288" width="48" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="478" y="294">AT DESK</text>
+          <rect x="580" y="248" width="64" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="612" y="254">ADMIN DESK</text>
+          <g data-step="start"><rect x="100" y="78" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="148" y="92"><tspan x="148" y="92">Start</tspan></text></g>
+          <g data-step="register"><rect x="64" y="140" width="168" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="148" y="164"><tspan x="148" y="164">Submit registration</tspan></text></g>
+          <g data-step="verify"><rect x="64" y="212" width="168" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="148" y="236"><tspan x="148" y="236">Verify email address</tspan></text></g>
+          <g data-step="show"><rect x="284" y="284" width="168" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="368" y="308"><tspan x="368" y="300">Present ID for</tspan><tspan x="368" y="316">card activation</tspan></text></g>
+          <g data-step="librarian"><rect x="504" y="284" width="168" height="48" rx="6" fill="#f8eae6" stroke="#bf4520" stroke-width="1.2"/><text class="node" x="588" y="308"><tspan x="588" y="300">Verify ID and</tspan><tspan x="588" y="316">activate the card</tspan></text></g>
+          <g data-step="admin"><rect x="724" y="356" width="168" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="808" y="380"><tspan x="808" y="372">Verify ID and</tspan><tspan x="808" y="388">activate the card</tspan></text></g>
+          <g data-step="active"><rect x="284" y="428" width="168" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="368" y="452"><tspan x="368" y="452">View active library card</tspan></text></g>
+          <g data-step="end"><rect x="320" y="510" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="368" y="524"><tspan x="368" y="524">End</tspan></text></g>
+          <line x1="40" y1="564" x2="920" y2="564" stroke="#bfc0c0"/>
+          <g aria-hidden="true">
+            <text class="legend" x="40" y="581">LEGEND</text>
+            <rect x="108" y="576" width="28" height="10" rx="5" fill="#2d3142"/><text class="legend" x="144" y="581">START / END</text>
+            <rect x="248" y="576" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/><text class="legend" x="270" y="581">ACTIVITY</text>
+
+          </g>
+        </svg>
+      </div>
+      <p class="note">Booknet creates a pending card when the guest registers. Email verification allows account access. A librarian or admin verifies identity and enters a future expiry date to activate the card. Google sign-up starts with a verified email and a pending card.</p>
+      <p class="sources"><a href="account-api.md">Account flows</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/service/member/MemberCardService.java">MemberCardService</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/service/member/MemberEligibilityService.java">MemberEligibilityService</a></p>
+    </section>
+    <section id="catalog" aria-labelledby="catalog-heading">
+      <h2 id="catalog-heading"><span class="number" aria-hidden="true">02</span>Catalog publishing and discovery</h2>
+      <div class="diagram-container" tabindex="0" aria-label="Catalog publishing and discovery swimlane. Scroll horizontally on a narrow screen.">
+        <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="catalog-title catalog-desc">
+          <title id="catalog-title">Catalog publishing and discovery</title>
+          <desc id="catalog-desc">An admin publishes a title, a librarian manages the physical stock, and a guest discovers the published title and its availability.</desc>
+          <defs>
+            <marker id="catalog-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4f5d75"/></marker>
+            <marker id="catalog-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#bf4520"/></marker>
+            <marker id="catalog-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#2e5aa8"/></marker>
+          </defs>
+          <rect width="960" height="600" fill="#f5f5f5"/>
+          <rect x="40" y="40" width="292" height="512" fill="#f5f5f5"/>
+          <text class="lane" x="184" y="54">ADMIN</text>
+          <rect x="332" y="40" width="296" height="512" fill="#ececec"/>
+          <text class="lane" x="480" y="54">LIBRARIAN</text>
+          <rect x="628" y="40" width="292" height="512" fill="#f5f5f5"/>
+          <text class="lane" x="776" y="54">GUEST</text>
+          <line x1="40" y1="64" x2="920" y2="64" stroke="#bfc0c0"/>
+          <line x1="332" y1="40" x2="332" y2="552" stroke="#bfc0c0"/>
+          <line x1="628" y1="40" x2="628" y2="552" stroke="#bfc0c0"/>
+          <path d="M 184 106 L 184 140" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#catalog-arrow)"/>
+          <path d="M 184 188 L 184 212" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#catalog-arrow)"/>
+          <path d="M 184 260 L 184 264 A 8 8 0 0 0 192 272 L 472 272 A 8 8 0 0 1 480 280 L 480 284" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#catalog-arrow)"/>
+          <path d="M 480 332 L 480 336 A 8 8 0 0 0 488 344 L 768 344 A 8 8 0 0 1 776 352 L 776 356" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#catalog-arrow)"/>
+          <path d="M 776 404 L 776 438" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#catalog-arrow)"/>
+
+          <g data-step="start"><rect x="136" y="78" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="184" y="92"><tspan x="184" y="92">Start</tspan></text></g>
+          <g data-step="save"><rect x="92" y="140" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="184" y="164"><tspan x="184" y="156">Enter and save</tspan><tspan x="184" y="172">draft title details</tspan></text></g>
+          <g data-step="publish"><rect x="92" y="212" width="184" height="48" rx="6" fill="#f8eae6" stroke="#bf4520" stroke-width="1.2"/><text class="node" x="184" y="236"><tspan x="184" y="236">Publish the title</tspan></text></g>
+          <g data-step="copies"><rect x="388" y="284" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="480" y="308"><tspan x="480" y="300">Register or update</tspan><tspan x="480" y="316">physical copies</tspan></text></g>
+          <g data-step="find"><rect x="684" y="356" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="776" y="380"><tspan x="776" y="372">Find the title and</tspan><tspan x="776" y="388">check availability</tspan></text></g>
+          <g data-step="end"><rect x="728" y="438" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="776" y="452"><tspan x="776" y="452">End</tspan></text></g>
+          <line x1="40" y1="564" x2="920" y2="564" stroke="#bfc0c0"/>
+          <g aria-hidden="true">
+            <text class="legend" x="40" y="581">LEGEND</text>
+            <rect x="108" y="576" width="28" height="10" rx="5" fill="#2d3142"/><text class="legend" x="144" y="581">START / END</text>
+            <rect x="248" y="576" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/><text class="legend" x="270" y="581">ACTIVITY</text>
+
+          </g>
+        </svg>
+      </div>
+      <p class="note">The diagram shows one permitted division of work. Admins and librarians can both publish titles and update copies with the relevant permissions. Copies can be managed before or after publication.</p>
+      <p class="sources"><a href="../src/main/java/grp3/java/booknet/controller/book/AdminBookController.java">AdminBookController</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/controller/book/AdminBookCopyController.java">AdminBookCopyController</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/service/impl/catalog/CatalogServiceImpl.java">CatalogServiceImpl</a></p>
+    </section>
+    <section id="checkout" aria-labelledby="checkout-heading">
+      <h2 id="checkout-heading"><span class="number" aria-hidden="true">03</span>Borrow request and checkout</h2>
+      <div class="diagram-container" tabindex="0" aria-label="Borrow request and checkout swimlane. Scroll horizontally on a narrow screen.">
+        <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="checkout-title checkout-desc">
+          <title id="checkout-title">Borrow request and checkout</title>
+          <desc id="checkout-desc">A member submits a borrow request and a librarian approves or rejects it, then checks out approved copies by barcode.</desc>
+          <defs>
+            <marker id="checkout-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4f5d75"/></marker>
+            <marker id="checkout-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#bf4520"/></marker>
+            <marker id="checkout-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#2e5aa8"/></marker>
+          </defs>
+          <rect width="960" height="600" fill="#f5f5f5"/>
+          <rect x="40" y="40" width="440" height="512" fill="#f5f5f5"/>
+          <text class="lane" x="260" y="54">MEMBER</text>
+          <rect x="480" y="40" width="440" height="512" fill="#ececec"/>
+          <text class="lane" x="700" y="54">LIBRARIAN</text>
+          <line x1="40" y1="64" x2="920" y2="64" stroke="#bfc0c0"/>
+          <line x1="480" y1="40" x2="480" y2="552" stroke="#bfc0c0"/>
+          <path d="M 260 106 L 260 140" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#checkout-arrow)"/>
+          <path d="M 260 188 L 260 190 A 8 8 0 0 0 268 198 L 692 198 A 8 8 0 0 1 700 206 L 700 208" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#checkout-arrow)"/>
+          <path d="M 620 236 L 352 236" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#checkout-arrow)"/>
+          <path d="M 700 264 L 700 284" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#checkout-arrow)"/>
+          <path d="M 260 260 L 260 336 A 8 8 0 0 0 268 344 L 692 344 A 8 8 0 0 1 700 352 L 700 356" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#checkout-arrow)"/>
+          <path d="M 700 404 L 700 408 A 8 8 0 0 1 692 416 L 268 416 A 8 8 0 0 0 260 424 L 260 428" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#checkout-arrow)"/>
+          <path d="M 260 476 L 260 510" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#checkout-arrow)"/>
+          <path d="M 792 308 L 892 308 A 8 8 0 0 1 900 316 L 900 516 A 8 8 0 0 1 892 524 L 308 524" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#checkout-arrow)"/>
+          <rect x="456" y="178" width="48" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="480" y="184">PENDING</text>
+          <rect x="462" y="216" width="48" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="486" y="222">APPROVE</text>
+          <rect x="708" y="268" width="44" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="730" y="274">REJECT</text>
+          <g data-step="start"><rect x="212" y="78" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="260" y="92"><tspan x="260" y="92">Start</tspan></text></g>
+          <g data-step="request"><rect x="168" y="140" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="164"><tspan x="260" y="156">Select titles and</tspan><tspan x="260" y="172">submit a borrow request</tspan></text></g>
+          <g data-step="review"><polygon points="700,208 780,236 700,264 620,236" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.2"/><text class="node" x="700" y="236"><tspan x="700" y="228">Approve</tspan><tspan x="700" y="244">the request?</tspan></text></g>
+          <g data-step="pickup"><rect x="168" y="212" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="236"><tspan x="260" y="228">Come to the desk</tspan><tspan x="260" y="244">for pickup</tspan></text></g>
+          <g data-step="reject"><rect x="608" y="284" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="700" y="308"><tspan x="700" y="300">Record rejection</tspan><tspan x="700" y="316">and reason</tspan></text></g>
+          <g data-step="scan"><rect x="608" y="356" width="184" height="48" rx="6" fill="#f8eae6" stroke="#bf4520" stroke-width="1.2"/><text class="node" x="700" y="380"><tspan x="700" y="372">Verify the member and</tspan><tspan x="700" y="388">scan each copy</tspan></text></g>
+          <g data-step="receive"><rect x="168" y="428" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="452"><tspan x="260" y="444">Receive books</tspan><tspan x="260" y="460">and due date</tspan></text></g>
+          <g data-step="end"><rect x="212" y="510" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="260" y="524"><tspan x="260" y="524">End</tspan></text></g>
+          <line x1="40" y1="564" x2="920" y2="564" stroke="#bfc0c0"/>
+          <g aria-hidden="true">
+            <text class="legend" x="40" y="581">LEGEND</text>
+            <rect x="108" y="576" width="28" height="10" rx="5" fill="#2d3142"/><text class="legend" x="144" y="581">START / END</text>
+            <rect x="248" y="576" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/><text class="legend" x="270" y="581">ACTIVITY</text>
+            <polygon points="370,575 380,581 370,587 360,581" fill="#f5f5f5" stroke="#2d3142"/><text class="legend" x="388" y="581">DECISION</text>
+          </g>
+        </svg>
+      </div>
+      <p class="note">Booknet validates eligibility when the member submits the request and checks again at checkout. Only approved requests appear in the handover list, and each title requires a matching available copy.</p>
+      <p class="sources"><a href="../src/main/java/grp3/java/booknet/service/impl/borrowing/BorrowServiceImpl.java">BorrowServiceImpl</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/controller/librarian/LibrarianCirculationController.java">LibrarianCirculationController</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java">LoanServiceImpl</a></p>
+    </section>
+    <section id="reservation" aria-labelledby="reservation-heading">
+      <h2 id="reservation-heading"><span class="number" aria-hidden="true">04</span>Reservation and pickup</h2>
+      <div class="diagram-container" tabindex="0" aria-label="Reservation and pickup swimlane. Scroll horizontally on a narrow screen.">
+        <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="reservation-title reservation-desc">
+          <title id="reservation-title">Reservation and pickup</title>
+          <desc id="reservation-desc">A member reserves an unavailable title, checks the hold status, and either picks up the held copy with a librarian or lets the hold close.</desc>
+          <defs>
+            <marker id="reservation-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4f5d75"/></marker>
+            <marker id="reservation-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#bf4520"/></marker>
+            <marker id="reservation-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#2e5aa8"/></marker>
+          </defs>
+          <rect width="960" height="600" fill="#f5f5f5"/>
+          <rect x="40" y="40" width="440" height="512" fill="#f5f5f5"/>
+          <text class="lane" x="260" y="54">MEMBER</text>
+          <rect x="480" y="40" width="440" height="512" fill="#ececec"/>
+          <text class="lane" x="700" y="54">LIBRARIAN</text>
+          <line x1="40" y1="64" x2="920" y2="64" stroke="#bfc0c0"/>
+          <line x1="480" y1="40" x2="480" y2="552" stroke="#bfc0c0"/>
+          <path d="M 260 106 L 260 140" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <path d="M 308 188 L 308 192 A 8 8 0 0 0 316 200 L 692 200 A 8 8 0 0 1 700 208 L 700 212" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <path d="M 260 188 L 260 212" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <path d="M 608 236 L 352 236" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <path d="M 260 260 L 260 280" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <path d="M 340 308 L 608 308" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <path d="M 260 336 L 260 356" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <path d="M 700 332 L 700 408 A 8 8 0 0 1 692 416 L 268 416 A 8 8 0 0 0 260 424 L 260 428" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <path d="M 168 380 L 108 380 A 8 8 0 0 0 100 388 L 100 516 A 8 8 0 0 0 108 524 L 212 524" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <path d="M 260 476 L 260 510" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#reservation-arrow)"/>
+          <rect x="468" y="180" width="72" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="504" y="186">MANUAL HOLD</text>
+          <rect x="192" y="194" width="60" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="222" y="200">AUTO HOLD</text>
+          <rect x="460" y="288" width="28" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="474" y="294">YES</text>
+          <rect x="268" y="340" width="24" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="280" y="346">NO</text>
+          <g data-step="start"><rect x="212" y="78" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="260" y="92"><tspan x="260" y="92">Start</tspan></text></g>
+          <g data-step="reserve"><rect x="168" y="140" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="164"><tspan x="260" y="156">Reserve a title with</tspan><tspan x="260" y="172">no available copies</tspan></text></g>
+          <g data-step="hold"><rect x="608" y="212" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="700" y="236"><tspan x="700" y="228">Place an available</tspan><tspan x="700" y="244">copy on hold</tspan></text></g>
+          <g data-step="status"><rect x="168" y="212" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="236"><tspan x="260" y="236">Check pickup status</tspan></text></g>
+          <g data-step="choose"><polygon points="260,280 340,308 260,336 180,308" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.2"/><text class="node" x="260" y="308"><tspan x="260" y="300">Pick up in</tspan><tspan x="260" y="316">time?</tspan></text></g>
+          <g data-step="confirm"><rect x="608" y="284" width="184" height="48" rx="6" fill="#f8eae6" stroke="#bf4520" stroke-width="1.2"/><text class="node" x="700" y="308"><tspan x="700" y="300">Verify the member and</tspan><tspan x="700" y="316">confirm pickup</tspan></text></g>
+          <g data-step="cancel"><rect x="168" y="356" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="380"><tspan x="260" y="372">Cancel or let</tspan><tspan x="260" y="388">the hold expire</tspan></text></g>
+          <g data-step="receive"><rect x="168" y="428" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="452"><tspan x="260" y="444">Receive the book</tspan><tspan x="260" y="460">and due date</tspan></text></g>
+          <g data-step="end"><rect x="212" y="510" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="260" y="524"><tspan x="260" y="524">End</tspan></text></g>
+          <line x1="40" y1="564" x2="920" y2="564" stroke="#bfc0c0"/>
+          <g aria-hidden="true">
+            <text class="legend" x="40" y="581">LEGEND</text>
+            <rect x="108" y="576" width="28" height="10" rx="5" fill="#2d3142"/><text class="legend" x="144" y="581">START / END</text>
+            <rect x="248" y="576" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/><text class="legend" x="270" y="581">ACTIVITY</text>
+            <polygon points="370,575 380,581 370,587 360,581" fill="#f5f5f5" stroke="#2d3142"/><text class="legend" x="388" y="581">DECISION</text>
+          </g>
+        </svg>
+      </div>
+      <p class="note">Booknet queues eligible requests by title and assigns returned or newly available copies first in, first out. A librarian can also place an available copy on hold. When a hold expires or is canceled, Booknet reassigns or releases the copy.</p>
+      <p class="sources"><a href="../src/main/java/grp3/java/booknet/service/impl/reservation/ReservationServiceImpl.java">ReservationServiceImpl</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/controller/reservation/LibrarianReservationController.java">LibrarianReservationController</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/config/notification/NotificationScheduler.java">NotificationScheduler</a></p>
+    </section>
+    <section id="renewal" aria-labelledby="renewal-heading">
+      <h2 id="renewal-heading"><span class="number" aria-hidden="true">05</span>Loan renewal</h2>
+      <div class="diagram-container" tabindex="0" aria-label="Loan renewal swimlane. Scroll horizontally on a narrow screen.">
+        <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="renewal-title renewal-desc">
+          <title id="renewal-title">Loan renewal</title>
+          <desc id="renewal-desc">The member requests a renewal, the librarian selects the active loan item, and the member sees the updated due date if the extension succeeds.</desc>
+          <defs>
+            <marker id="renewal-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4f5d75"/></marker>
+            <marker id="renewal-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#bf4520"/></marker>
+            <marker id="renewal-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#2e5aa8"/></marker>
+          </defs>
+          <rect width="960" height="600" fill="#f5f5f5"/>
+          <rect x="40" y="40" width="440" height="512" fill="#f5f5f5"/>
+          <text class="lane" x="260" y="54">MEMBER</text>
+          <rect x="480" y="40" width="440" height="512" fill="#ececec"/>
+          <text class="lane" x="700" y="54">LIBRARIAN</text>
+          <line x1="40" y1="64" x2="920" y2="64" stroke="#bfc0c0"/>
+          <line x1="480" y1="40" x2="480" y2="552" stroke="#bfc0c0"/>
+          <path d="M 260 106 L 260 140" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#renewal-arrow)"/>
+          <path d="M 260 188 L 260 192 A 8 8 0 0 0 268 200 L 692 200 A 8 8 0 0 1 700 208 L 700 212" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#renewal-arrow)"/>
+          <path d="M 700 260 L 700 280" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#renewal-arrow)"/>
+          <path d="M 620 308 H 428 A 8 8 0 0 0 420 316 V 372 A 8 8 0 0 1 412 380 H 352" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#renewal-arrow)"/>
+          <path d="M 700 336 L 700 356" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#renewal-arrow)"/>
+          <path d="M 260 404 L 260 510" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#renewal-arrow)"/>
+          <path d="M 700 404 L 700 516 A 8 8 0 0 1 692 524 L 308 524" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#renewal-arrow)"/>
+          <rect x="456" y="180" width="48" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="480" y="186">PENDING</text>
+          <rect x="506" y="288" width="28" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="520" y="294">YES</text>
+          <rect x="708" y="340" width="24" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="720" y="346">NO</text>
+          <g data-step="start"><rect x="212" y="78" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="260" y="92"><tspan x="260" y="92">Start</tspan></text></g>
+          <g data-step="request"><rect x="168" y="140" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="164"><tspan x="260" y="156">Request renewal</tspan><tspan x="260" y="172">in My Books</tspan></text></g>
+          <g data-step="review"><rect x="608" y="212" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="700" y="236"><tspan x="700" y="228">Select Extend</tspan><tspan x="700" y="244">for the loan item</tspan></text></g>
+          <g data-step="check"><polygon points="700,280 780,308 700,336 620,308" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.2"/><text class="node" x="700" y="308"><tspan x="700" y="300">Renewal</tspan><tspan x="700" y="316">accepted?</tspan></text></g>
+          <g data-step="view"><rect x="168" y="356" width="184" height="48" rx="6" fill="#f8eae6" stroke="#bf4520" stroke-width="1.2"/><text class="node" x="260" y="380"><tspan x="260" y="372">View the new</tspan><tspan x="260" y="388">due date</tspan></text></g>
+          <g data-step="denial"><rect x="608" y="356" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="700" y="380"><tspan x="700" y="372">Review the reason</tspan><tspan x="700" y="388">for denial</tspan></text></g>
+          <g data-step="end"><rect x="212" y="510" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="260" y="524"><tspan x="260" y="524">End</tspan></text></g>
+          <line x1="40" y1="564" x2="920" y2="564" stroke="#bfc0c0"/>
+          <g aria-hidden="true">
+            <text class="legend" x="40" y="581">LEGEND</text>
+            <rect x="108" y="576" width="28" height="10" rx="5" fill="#2d3142"/><text class="legend" x="144" y="581">START / END</text>
+            <rect x="248" y="576" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/><text class="legend" x="270" y="581">ACTIVITY</text>
+            <polygon points="370,575 380,581 370,587 360,581" fill="#f5f5f5" stroke="#2d3142"/><text class="legend" x="388" y="581">DECISION</text>
+          </g>
+        </svg>
+      </div>
+      <p class="note">A librarian can also renew an item directly. Booknet allows one renewal per active item if it is within its due date and no other member is waiting for the title. A denied renewal keeps its original due date.</p>
+      <p class="sources"><a href="../src/main/java/grp3/java/booknet/service/impl/borrowing/MemberLoanServiceImpl.java">MemberLoanServiceImpl</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java">LoanServiceImpl</a></p>
+    </section>
+    <section id="return" aria-labelledby="return-heading">
+      <h2 id="return-heading"><span class="number" aria-hidden="true">06</span>Return, condition assessment, and receipt</h2>
+      <div class="diagram-container" tabindex="0" aria-label="Return, condition assessment, and receipt swimlane. Scroll horizontally on a narrow screen.">
+        <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="return-title return-desc">
+          <title id="return-title">Return, condition assessment, and receipt</title>
+          <desc id="return-desc">A member returns or reports a copy lost, and the librarian records its condition and views the return receipt.</desc>
+          <defs>
+            <marker id="return-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4f5d75"/></marker>
+            <marker id="return-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#bf4520"/></marker>
+            <marker id="return-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#2e5aa8"/></marker>
+          </defs>
+          <rect width="960" height="600" fill="#f5f5f5"/>
+          <rect x="40" y="40" width="440" height="512" fill="#f5f5f5"/>
+          <text class="lane" x="260" y="54">MEMBER</text>
+          <rect x="480" y="40" width="440" height="512" fill="#ececec"/>
+          <text class="lane" x="700" y="54">LIBRARIAN</text>
+          <line x1="40" y1="64" x2="920" y2="64" stroke="#bfc0c0"/>
+          <line x1="480" y1="40" x2="480" y2="552" stroke="#bfc0c0"/>
+          <path d="M 260 106 L 260 140" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#return-arrow)"/>
+          <path d="M 352 164 L 608 164" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#return-arrow)"/>
+          <path d="M 700 188 L 700 208" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#return-arrow)"/>
+          <path d="M 700 264 L 700 284" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#return-arrow)"/>
+          <path d="M 780 236 L 900 236 A 8 8 0 0 1 908 244 L 908 372 A 8 8 0 0 1 900 380 L 792 380" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#return-arrow)"/>
+          <path d="M 608 308 L 552 308 A 8 8 0 0 0 544 316 L 544 444 A 8 8 0 0 0 552 452 L 608 452" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#return-arrow)"/>
+          <path d="M 700 404 L 700 428" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#return-arrow)"/>
+          <path d="M 700 476 L 700 510" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#return-arrow)"/>
+          <rect x="708" y="268" width="32" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="724" y="274">GOOD</text>
+          <rect x="812" y="302" width="88" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="856" y="308">DAMAGED / LOST</text>
+          <g data-step="start"><rect x="212" y="78" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="260" y="92"><tspan x="260" y="92">Start</tspan></text></g>
+          <g data-step="bring"><rect x="168" y="140" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="164"><tspan x="260" y="156">Return the copy</tspan><tspan x="260" y="172">or report it lost</tspan></text></g>
+          <g data-step="scan"><rect x="608" y="140" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="700" y="164"><tspan x="700" y="156">Enter the copy barcode</tspan><tspan x="700" y="172">and assess condition</tspan></text></g>
+          <g data-step="condition"><polygon points="700,208 780,236 700,264 620,236" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.2"/><text class="node" x="700" y="236"><tspan x="700" y="228">Copy</tspan><tspan x="700" y="244">condition?</tspan></text></g>
+          <g data-step="good"><rect x="608" y="284" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="700" y="308"><tspan x="700" y="308">Confirm good condition</tspan></text></g>
+          <g data-step="damage"><rect x="608" y="356" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="700" y="380"><tspan x="700" y="380">Record damage or loss</tspan></text></g>
+          <g data-step="receipt"><rect x="608" y="428" width="184" height="48" rx="6" fill="#f8eae6" stroke="#bf4520" stroke-width="1.2"/><text class="node" x="700" y="452"><tspan x="700" y="444">View or print</tspan><tspan x="700" y="460">the return receipt</tspan></text></g>
+          <g data-step="end"><rect x="652" y="510" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="700" y="524"><tspan x="700" y="524">End</tspan></text></g>
+          <line x1="40" y1="564" x2="920" y2="564" stroke="#bfc0c0"/>
+          <g aria-hidden="true">
+            <text class="legend" x="40" y="581">LEGEND</text>
+            <rect x="108" y="576" width="28" height="10" rx="5" fill="#2d3142"/><text class="legend" x="144" y="581">START / END</text>
+            <rect x="248" y="576" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/><text class="legend" x="270" y="581">ACTIVITY</text>
+            <polygon points="370,575 380,581 370,587 360,581" fill="#f5f5f5" stroke="#2d3142"/><text class="legend" x="388" y="581">DECISION</text>
+          </g>
+        </svg>
+      </div>
+      <p class="note">Members may request a return in advance. Booknet processes each copy, updates its availability or reservation, and records any late, damage, or loss fine. A multi-book loan closes after all items are processed.</p>
+      <p class="sources"><a href="../src/main/java/grp3/java/booknet/controller/librarian/LibrarianCirculationController.java">LibrarianCirculationController</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java">LoanServiceImpl</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/service/impl/reservation/ReservationServiceImpl.java">ReservationServiceImpl</a></p>
+    </section>
+    <section id="payment" aria-labelledby="payment-heading">
+      <h2 id="payment-heading"><span class="number" aria-hidden="true">07</span>Fine payment and reconciliation</h2>
+      <div class="diagram-container" tabindex="0" aria-label="Fine payment and reconciliation swimlane. Scroll horizontally on a narrow screen.">
+        <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="payment-title payment-desc">
+          <title id="payment-title">Fine payment and reconciliation</title>
+          <desc id="payment-desc">A member pays an outstanding fine at the desk or by PayOS QR and checks the payment outcome.</desc>
+          <defs>
+            <marker id="payment-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#4f5d75"/></marker>
+            <marker id="payment-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#bf4520"/></marker>
+            <marker id="payment-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#2e5aa8"/></marker>
+          </defs>
+          <rect width="960" height="600" fill="#f5f5f5"/>
+          <rect x="40" y="40" width="440" height="512" fill="#f5f5f5"/>
+          <text class="lane" x="260" y="54">MEMBER</text>
+          <rect x="480" y="40" width="440" height="512" fill="#ececec"/>
+          <text class="lane" x="700" y="54">LIBRARIAN</text>
+          <line x1="40" y1="64" x2="920" y2="64" stroke="#bfc0c0"/>
+          <line x1="480" y1="40" x2="480" y2="552" stroke="#bfc0c0"/>
+          <path d="M 260 106 L 260 140" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#payment-arrow)"/>
+          <path d="M 260 188 L 260 208" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#payment-arrow)"/>
+          <path d="M 340 236 L 608 236" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#payment-arrow)"/>
+          <path d="M 260 264 L 260 284" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#payment-arrow)"/>
+          <path d="M 260 332 L 260 352" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#payment-arrow)"/>
+          <path d="M 700 260 L 700 444 A 8 8 0 0 1 692 452 L 352 452" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#payment-arrow)"/>
+          <path d="M 260 408 L 260 428" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#payment-arrow)"/>
+          <path d="M 180 380 L 108 380 A 8 8 0 0 0 100 388 L 100 516 A 8 8 0 0 0 108 524 L 212 524" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#payment-arrow)"/>
+          <path d="M 260 476 L 260 510" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#payment-arrow)"/>
+          <rect x="450" y="216" width="48" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="474" y="222">AT DESK</text>
+          <rect x="268" y="268" width="56" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="296" y="274">PAYOS QR</text>
+          <rect x="268" y="412" width="28" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="282" y="418">YES</text>
+          <rect x="108" y="446" width="24" height="12" rx="2" fill="#f5f5f5"/><text class="arrow-label" x="120" y="452">NO</text>
+          <g data-step="start"><rect x="212" y="78" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="260" y="92"><tspan x="260" y="92">Start</tspan></text></g>
+          <g data-step="open"><rect x="168" y="140" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="164"><tspan x="260" y="164">Open an unpaid fine</tspan></text></g>
+          <g data-step="choose"><polygon points="260,208 340,236 260,264 180,236" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.2"/><text class="node" x="260" y="236"><tspan x="260" y="228">Payment</tspan><tspan x="260" y="244">method?</tspan></text></g>
+          <g data-step="desk"><rect x="608" y="212" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="700" y="236"><tspan x="700" y="228">Receive and confirm</tspan><tspan x="700" y="244">payment at the desk</tspan></text></g>
+          <g data-step="pay"><rect x="168" y="284" width="184" height="48" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text class="node" x="260" y="308"><tspan x="260" y="308">Pay via PayOS QR</tspan></text></g>
+          <g data-step="verify"><polygon points="260,352 340,380 260,408 180,380" fill="#f5f5f5" stroke="#2d3142" stroke-width="1.2"/><text class="node" x="260" y="380"><tspan x="260" y="372">Payment</tspan><tspan x="260" y="388">confirmed?</tspan></text></g>
+          <g data-step="paid"><rect x="168" y="428" width="184" height="48" rx="6" fill="#f8eae6" stroke="#bf4520" stroke-width="1.2"/><text class="node" x="260" y="452"><tspan x="260" y="452">View the paid fine</tspan></text></g>
+          <g data-step="end"><rect x="212" y="510" width="96" height="28" rx="14" fill="#2d3142" stroke="#2d3142" stroke-width="1"/><text class="node terminal" x="260" y="524"><tspan x="260" y="524">End</tspan></text></g>
+          <line x1="40" y1="564" x2="920" y2="564" stroke="#bfc0c0"/>
+          <g aria-hidden="true">
+            <text class="legend" x="40" y="581">LEGEND</text>
+            <rect x="108" y="576" width="28" height="10" rx="5" fill="#2d3142"/><text class="legend" x="144" y="581">START / END</text>
+            <rect x="248" y="576" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142"/><text class="legend" x="270" y="581">ACTIVITY</text>
+            <polygon points="370,575 380,581 370,587 360,581" fill="#f5f5f5" stroke="#2d3142"/><text class="legend" x="388" y="581">DECISION</text>
+          </g>
+        </svg>
+      </div>
+      <p class="note">The librarian confirms desk payments. When PayOS is configured, Booknet confirms QR payments through status checks or a signed webhook and updates the fine automatically. An unconfirmed payment leaves the fine unpaid.</p>
+      <p class="sources"><a href="../src/main/java/grp3/java/booknet/controller/member/MemberFinesController.java">MemberFinesController</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/controller/staff/StaffFinesController.java">StaffFinesController</a><span aria-hidden="true"> · </span><a href="../src/main/java/grp3/java/booknet/controller/payos/PayOsWebhookController.java">PayOsWebhookController</a></p>
+    </section>
+    <footer>Source snapshot · 7 December 2026 · QuanVH-Librarian-Circulation · <a href="project-context.md">Project context</a></footer>
+  </main>
+</body>
+</html>

@@ -138,7 +138,7 @@
             <p th:unless="${booksPage.totalElements > 0}">No books found</p>
             <label class="sort-control" for="catalogSort">
               <span>Sort by:</span>
-              <select id="catalogSort" th:field="*{sort}" form="catalogFilterForm">
+              <select id="catalogSort" th:field="*{sort}" form="catalogFilterForm" onchange="this.form.requestSubmit()">
                 <option value="popular">Most popular</option>
                 <option value="top-rated">Top user rated</option>
                 <option value="recent">Recently added</option>

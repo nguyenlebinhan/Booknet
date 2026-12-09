@@ -93,7 +93,8 @@ class CatalogDiscoveryTests {
 
         String html = catalog("keyword", "Rated zz", "sort", "top-rated");
 
-        assertThat(html).contains("<option value=\"top-rated\" selected=\"selected\">Top user rated</option>");
+        assertThat(html).contains("onchange=\"this.form.requestSubmit()\"",
+                "<option value=\"top-rated\" selected=\"selected\">Top user rated</option>");
         assertThat(html.indexOf(highest.getTitle())).isLessThan(html.indexOf(lower.getTitle()));
         assertThat(html.indexOf(lower.getTitle())).isLessThan(html.indexOf(unrated.getTitle()));
     }

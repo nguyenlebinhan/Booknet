@@ -6,6 +6,7 @@ import grp3.java.booknet.entity.book.Book;
 import grp3.java.booknet.entity.book.BookCopy;
 import grp3.java.booknet.entity.book.Category;
 import grp3.java.booknet.entity.book_service.Loan;
+import grp3.java.booknet.entity.book_service.BookRating;
 import grp3.java.booknet.entity.user.User;
 import grp3.java.booknet.enums.book.CopyStatus;
 import grp3.java.booknet.enums.book.PublicationStatus;
@@ -18,6 +19,7 @@ import grp3.java.booknet.repository.book.BookCopyRepository;
 import grp3.java.booknet.repository.book.BookRepository;
 import grp3.java.booknet.repository.book.CategoryRepository;
 import grp3.java.booknet.repository.book_service.LoanRepository;
+import grp3.java.booknet.repository.book_service.BookRatingRepository;
 import grp3.java.booknet.repository.user.UserRepository;
 import grp3.java.booknet.service.home.HomeService;
 import org.junit.jupiter.api.Test;
@@ -49,6 +51,7 @@ class HomePageTests {
     @Autowired CategoryRepository categories;
     @Autowired AuthorRepository authors;
     @Autowired LoanRepository loans;
+    @Autowired BookRatingRepository ratings;
     @Autowired UserRepository users;
 
     @Test
@@ -62,6 +65,7 @@ class HomePageTests {
         published("Home test second story", Set.of(stories), author);
         Book quiet = published("Home test science book", Set.of(science), author);
         copies.save(BookCopy.builder().book(quiet).barcode("HOME-Q-1").status(CopyStatus.AVAILABLE).build());
+        ratings.save(BookRating.builder().book(loved).user(reader).rating(5).comment("Excellent").build());
         for (int i = 0; i < 3; i++) {
             BookCopy copy = copies.save(BookCopy.builder().book(loved).barcode("HOME-L-" + i).status(CopyStatus.BORROWED).build());
             loans.save(Loan.builder().copy(copy).member(reader).dueDate(LocalDate.now().plusDays(3)).status(LoanStatus.BORROWING).build());
@@ -74,6 +78,8 @@ class HomePageTests {
                 "Home test science book", "Available · 1/1 copies",
                 "href=\"/catalog?keyword=Home%20Test%20Author\"")
                 .doesNotContain("4.260 titles", "12.000+");
+        assertThat(html).contains("TOP USER RATED", "On the shelves at booknet",
+                "href=\"/catalog?sort=top-rated\"", "5.0", "(1 rating)");
         assertThat(html.indexOf("Home test loved book")).isLessThan(html.indexOf("Home test science book"));
         assertThat(html).containsPattern("booknet (welcomes you until|opens at) \\d{2}:\\d{2}");
         write("home", html);

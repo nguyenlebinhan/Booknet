@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Review PayOS Payment · booknet Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/base/tokens.css}">
+  <link rel="stylesheet" th:href="@{/css/layout/navbar.css}">
+  <link rel="stylesheet" th:href="@{/css/layout/footer.css}">
+  <link rel="stylesheet" th:href="@{/css/member/fines.css}">
+  <th:block th:replace="~{shared/navigation :: staffStyles}"></th:block>
+</head>
+<body class="member-fines-body">
+  <th:block th:replace="~{shared/navigation :: navigation}"></th:block>
+
+  <main class="fines-main">
+    <div class="fines-container fines-pay-container">
+      <nav class="fines-breadcrumb" aria-label="Breadcrumb">
+        <a th:href="@{/member/fines}" class="btn-nav-back">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          Back to Fines
+        </a>
+        <span class="fines-crumb-sep">/</span>
+        <span class="fines-crumb-current">Review Payment</span>
+      </nav>
+
+      <header class="pay-header">
+        <span class="fines-kicker">SETTLEMENT · REVIEW</span>
+        <h1 class="fines-title">Confirm Your Payment Details</h1>
+        <p class="fines-subtitle">Please check the statement and exact amount before BookNet creates your secure PayOS QR.</p>
+      </header>
+
+      <ol class="payment-steps" aria-label="Payment progress">
+        <li class="payment-step is-current"><span>1</span> Review</li>
+        <li class="payment-step"><span>2</span> Pay by QR</li>
+        <li class="payment-step"><span>3</span> Confirmation</li>
+      </ol>
+
+      <div th:if="${warningMessage}" class="fines-alert fines-alert-warning" role="alert">
+        <span th:text="${warningMessage}">Please review the payment details.</span>
+      </div>
+      <div th:if="${errorMessage}" class="fines-alert fines-alert-error" role="alert">
+        <span th:text="${errorMessage}">PayOS is unavailable.</span>
+      </div>
+
+      <section class="pay-card payment-confirm-card" aria-labelledby="review-heading">
+        <div class="pay-card-header">
+          <h2 id="review-heading">Statement Details</h2>
+          <span class="fine-badge badge-unpaid">Finalized · Unpaid</span>
+        </div>
+
+        <div class="pay-amount-box">
+          <span class="pay-amount-label">Amount to Pay</span>
+          <strong class="pay-amount-number" th:text="${#numbers.formatDecimal(fine.amount, 1, 'COMMA', 0, 'POINT') + ' ₫'}">15,000 ₫</strong>
+          <small class="pay-amount-formula" th:text="${(fine.overdueDays != null ? fine.overdueDays : 1) + ' days overdue × ' + #numbers.formatDecimal(fine.dailyRate != null ? fine.dailyRate : 5000, 1, 'COMMA', 0, 'POINT') + ' ₫/day'}">3 days × 5,000 ₫/day</small>
+        </div>
+
+        <dl class="pay-meta-list">
+          <div class="pay-meta-row">
+            <dt>Statement Code</dt>
+            <dd><strong th:text="${fine.fineCode != null ? fine.fineCode : ('FN-' + fine.id)}">FN-2026-0001</strong></dd>
+          </div>
+          <div class="pay-meta-row" th:if="${fine.loan != null and fine.loan.copy != null and fine.loan.copy.book != null}">
+            <dt>Book Title</dt>
+            <dd th:text="${fine.loan.copy.book.title}">Book Title</dd>
+          </div>
+          <div class="pay-meta-row" th:if="${fine.loan != null and fine.loan.copy != null}">
+            <dt>Barcode</dt>
+            <dd><code th:text="${fine.loan.copy.barcode}">BC-12345</code></dd>
+          </div>
+          <div class="pay-meta-row">
+            <dt>Member</dt>
+            <dd th:text="${fine.member.fullName}">Member Name</dd>
+          </div>
+          <div class="pay-meta-row">
+            <dt>Payment Method</dt>
+            <dd>PayOS · VietQR</dd>
+          </div>
+        </dl>
+
+        <div class="pay-important-notice">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <div>
+            <strong>No payment is made at this step.</strong>
+            <p>After you continue, use the exact amount and transfer remark shown on the PayOS screen. The fine is marked paid only after PayOS confirms the transfer.</p>
+          </div>
+        </div>
+
+        <div class="payment-confirm-actions" th:if="${payosConfigured}">
+          <a th:href="@{/member/fines}" class="btn-return-fines-outline">Cancel</a>
+          <form th:action="@{/member/fines/{id}/pay/confirm(id=${fine.id})}" method="post">
+            <button type="submit" class="btn-confirm-payment">Confirm and Continue to PayOS →</button>
+          </form>
+        </div>
+
+        <div class="payment-unavailable" th:unless="${payosConfigured}">
+          <p>Online PayOS payment is not configured on this server. Please settle this statement at the circulation desk.</p>
+          <a th:href="@{/member/fines}" class="btn-return-fines-outline">Back to Fines</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer th:replace="~{shared/footer :: footer}"></footer>
+</body>
+</html>

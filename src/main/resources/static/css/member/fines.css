@@ -429,6 +429,119 @@
   margin: 0;
 }
 
+.payment-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 0;
+  margin: 0 0 24px;
+  list-style: none;
+}
+
+.payment-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 8px;
+  border: 1px solid var(--bn-line, #e8e4dc);
+  border-radius: 8px;
+  background: #ffffff;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.payment-step span {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f3f4f6;
+  font-size: 11px;
+}
+
+.payment-step.is-current {
+  border-color: var(--bn-forest, #173f35);
+  background: #f4f6f5;
+  color: var(--bn-forest, #173f35);
+}
+
+.payment-step.is-current span,
+.payment-step.is-complete span {
+  background: var(--bn-forest, #173f35);
+  color: #ffffff;
+}
+
+.payment-step.is-complete {
+  color: var(--bn-forest, #173f35);
+}
+
+.payment-confirm-card {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.payment-confirm-actions {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(230px, 1.7fr);
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.payment-confirm-actions form {
+  margin: 0;
+}
+
+.btn-confirm-payment {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bn-forest, #173f35);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-confirm-payment:hover {
+  background: var(--bn-forest-hover, #102d27);
+}
+
+.payment-confirm-actions .btn-return-fines-outline {
+  text-align: center;
+}
+
+.payment-unavailable {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #fef9ee;
+  color: #92400e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.payment-unavailable p {
+  margin: 0 0 12px;
+}
+
+@media (max-width: 520px) {
+  .payment-step {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+  }
+
+  .payment-confirm-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 .pay-amount-box {
   padding: 16px;
   border-radius: 10px;

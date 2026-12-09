@@ -99,7 +99,7 @@ public class CatalogController {
 
     private static void normalizeFilter(CatalogFilter filter) {
         // "Most popular" is the default, as in the Figma design.
-        if (filter.getSort() == null || !List.of("popular", "recent", "title-asc", "title-desc", "year-desc").contains(filter.getSort())) {
+        if (filter.getSort() == null || !List.of("popular", "top-rated", "recent", "title-asc", "title-desc", "year-desc").contains(filter.getSort())) {
             filter.setSort("popular");
         }
         if (filter.getYearFrom() != null && filter.getYearTo() != null && filter.getYearFrom() > filter.getYearTo()) {
@@ -114,6 +114,8 @@ public class CatalogController {
         return switch (sort) {
             // Ranked by loan count in the catalog service.
             case "popular" -> Sort.unsorted();
+            // Ranked by reader ratings in the catalog service.
+            case "top-rated" -> Sort.unsorted();
             case "title-asc" -> Sort.by(Sort.Order.asc("title"), Sort.Order.asc("id"));
             case "title-desc" -> Sort.by(Sort.Order.desc("title"), Sort.Order.desc("id"));
             case "year-desc" -> Sort.by(Sort.Order.desc("publishYear"), Sort.Order.desc("id"));

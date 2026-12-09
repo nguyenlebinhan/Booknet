@@ -3,6 +3,7 @@ package grp3.java.booknet;
 import grp3.java.booknet.entity.book.Book;
 import grp3.java.booknet.entity.book.BookCopy;
 import grp3.java.booknet.entity.book_service.Loan;
+import grp3.java.booknet.entity.book_service.BookRating;
 import grp3.java.booknet.entity.user.User;
 import grp3.java.booknet.enums.book.CopyStatus;
 import grp3.java.booknet.enums.book.PublicationStatus;
@@ -13,6 +14,7 @@ import grp3.java.booknet.enums.user.UserStatus;
 import grp3.java.booknet.repository.book.BookCopyRepository;
 import grp3.java.booknet.repository.book.BookRepository;
 import grp3.java.booknet.repository.book_service.LoanRepository;
+import grp3.java.booknet.repository.book_service.BookRatingRepository;
 import grp3.java.booknet.repository.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +40,7 @@ class CatalogDiscoveryTests {
     @Autowired BookRepository books;
     @Autowired BookCopyRepository copies;
     @Autowired LoanRepository loans;
+    @Autowired BookRatingRepository ratings;
     @Autowired UserRepository users;
 
     @Test
@@ -76,6 +79,24 @@ class CatalogDiscoveryTests {
         assertThat(titles.indexOf("Popular zz liked")).isLessThan(titles.indexOf("Popular zz loved"));
         assertThat(titles.indexOf("Popular zz loved")).isLessThan(titles.indexOf("Popular zz quiet"));
         assertThat(quiet.getId()).isNotNull();
+    }
+
+    @Test
+    void topUserRatedRanksRatedBooksBeforeUnratedBooks() throws Exception {
+        User reader = users.save(User.builder().fullName("Rating Reader").email("ratings@example.com").role(UserRole.ROLE_USER)
+                .provider(AuthProvider.LOCAL).status(UserStatus.ACTIVE).enabled(true).emailVerified(true).build());
+        Book highest = book("Rated zz five stars", 2010);
+        Book lower = book("Rated zz four stars", 2011);
+        Book unrated = book("Rated zz no rating", 2012);
+        ratings.save(BookRating.builder().book(highest).user(reader).rating(5).build());
+        ratings.save(BookRating.builder().book(lower).user(reader).rating(4).build());
+
+        String html = catalog("keyword", "Rated zz", "sort", "top-rated");
+
+        assertThat(html).contains("onchange=\"this.form.requestSubmit()\"",
+                "<option value=\"top-rated\" selected=\"selected\">Top user rated</option>");
+        assertThat(html.indexOf(highest.getTitle())).isLessThan(html.indexOf(lower.getTitle()));
+        assertThat(html.indexOf(lower.getTitle())).isLessThan(html.indexOf(unrated.getTitle()));
     }
 
     private void borrow(Book book, User reader, int times) {

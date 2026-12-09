@@ -1,17 +1,20 @@
 package grp3.java.booknet.dto.home;
 
 import grp3.java.booknet.dto.catalog.CatalogBookView;
+import grp3.java.booknet.dto.catalog.RatingSummary;
 
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Real figures for the public home page (UC05). When the library has no published books yet,
  * {@link #hasBooks()} is false and the page keeps its sample shelf instead of showing nothing.
  */
 public record HomeView(long publishedTitles, long members, List<Genre> genres, List<CatalogBookView> shelf,
-                       List<QuickLink> popularSearches, OpeningStatus opening) {
+                       Map<Long, RatingSummary> shelfRatings, List<QuickLink> popularSearches,
+                       OpeningStatus opening) {
 
     public boolean hasBooks() { return publishedTitles > 0 && !shelf.isEmpty(); }
     public String titlesText() { return format(publishedTitles); }

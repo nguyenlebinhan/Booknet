@@ -147,8 +147,11 @@
       </div>
 
       <div class="home-shelf-head">
-        <h2 class="home-heading">On the shelves at booknet</h2>
-        <a th:href="@{/catalog}" class="home-outline-btn">
+        <div>
+          <p class="home-rating-kicker">TOP USER RATED</p>
+          <h2 class="home-heading">On the shelves at booknet</h2>
+        </div>
+        <a th:href="@{/catalog(sort='top-rated')}" class="home-outline-btn">
           <img th:src="@{/images/home/arrow-right.svg}" width="17" height="17" alt="">
           <span>Explore all</span>
         </a>
@@ -169,6 +172,11 @@
             <span class="home-book-category" th:text="${book.categories.isEmpty() ? 'BOOKNET COLLECTION' : #strings.toUpperCase(book.categories.get(0))}">LITERATURE</span>
             <span class="home-book-title" th:text="${book.title}">Title</span>
             <span class="home-book-author" th:text="${book.authors.isEmpty() ? 'Unknown author' : #strings.listJoin(book.authors, ', ')}">Author</span>
+            <span class="home-book-rating" th:if="${home.shelfRatings.containsKey(book.id) and home.shelfRatings.get(book.id).totalRatings > 0}">
+              <span aria-hidden="true">★</span>
+              <strong th:text="${#numbers.formatDecimal(home.shelfRatings.get(book.id).averageRating, 1, 1)}">4.8</strong>
+              <span th:text="${'(' + home.shelfRatings.get(book.id).totalRatings + (home.shelfRatings.get(book.id).totalRatings == 1 ? ' rating)' : ' ratings)')}">(12 ratings)</span>
+            </span>
             <span class="home-book-status" th:if="${book.availableCopies > 0}" th:text="${'Available · ' + book.availableCopies + '/' + book.totalCopies + ' copies'}">Available</span>
             <span class="home-book-status on-loan" th:if="${book.availableCopies == 0 and book.canReserve}">On loan</span>
             <span class="home-book-status on-loan" th:if="${book.availableCopies == 0 and !book.canReserve}">Not in circulation</span>

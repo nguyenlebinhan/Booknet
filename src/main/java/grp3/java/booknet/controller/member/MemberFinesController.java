@@ -20,6 +20,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -75,25 +76,63 @@ public class MemberFinesController {
         return "member/fines/list";
     }
 
-    // ── QR Pay page ──────────────────────────────────────────────────────────
+    // ── PayOS review and QR payment flow ─────────────────────────────────────
 
     @GetMapping("/{id}/pay")
+    public String showPaymentConfirmation(@PathVariable("id") Long fineId,
+                                          Authentication authentication,
+                                          Model model) {
+        Long userId = AccountPrincipal.id(authentication);
+        Fine fine = fineService.getFineById(fineId);
+        requireOwnedUnpaidFine(fine, userId);
+        model.addAttribute("fine", fine);
+        model.addAttribute("payosConfigured", payOsProperties.isConfigured());
+        model.addAttribute("activePage", "fines");
+        return "member/fines/confirm";
+    }
+
+    @PostMapping("/{id}/pay/confirm")
+    public String confirmPaymentDetails(@PathVariable("id") Long fineId,
+                                        Authentication authentication,
+                                        RedirectAttributes redirectAttributes) {
+        Long userId = AccountPrincipal.id(authentication);
+        Fine fine = fineService.getFineById(fineId);
+        requireOwnedUnpaidFine(fine, userId);
+
+        if (!payOsProperties.isConfigured()) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Online PayOS payment is currently unavailable. Please pay at the library desk.");
+            return "redirect:/member/fines/" + fineId + "/pay";
+        }
+
+        try {
+            if (fine.getPayosOrderCode() != null) {
+                String status = payOsService.getPaymentStatus(fine.getPayosOrderCode());
+                if ("PAID".equalsIgnoreCase(status)) {
+                    fineService.confirmPayOsPayment(fineId, "PAYOS-" + fine.getPayosOrderCode());
+                    redirectAttributes.addFlashAttribute("successMessage",
+                            "Payment confirmed! Fine " + fine.getFineCode() + " has been marked as paid.");
+                    return "redirect:/member/fines";
+                }
+            }
+            payOsService.createOrReusePaymentLink(fine);
+            return "redirect:/member/fines/" + fineId + "/pay/checkout";
+        } catch (Exception ex) {
+            log.error("PayOS payment confirmation failed for fine {}: {}", fineId, ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "We could not prepare the PayOS payment. Please try again or pay at the desk.");
+            return "redirect:/member/fines/" + fineId + "/pay";
+        }
+    }
+
+    @GetMapping("/{id}/pay/checkout")
     public String showPayQR(@PathVariable("id") Long fineId,
                             Authentication authentication,
                             RedirectAttributes redirectAttributes,
                             Model model) {
         Long userId = AccountPrincipal.id(authentication);
         Fine fine = fineService.getFineById(fineId);
-
-        // Ownership check
-        if (!fine.getMember().getId().equals(userId)) {
-            throw new AccountException(HttpStatus.FORBIDDEN, "Access denied: This fine does not belong to you.");
-        }
-        // Status guard
-        if (fine.getStatus() != FineStatus.UNPAID) {
-            throw new AccountException(HttpStatus.BAD_REQUEST,
-                    "This fine cannot be paid right now (current status: " + fine.getStatus() + ").");
-        }
+        requireOwnedUnpaidFine(fine, userId);
 
         boolean payosConfigured = payOsProperties.isConfigured();
         model.addAttribute("fine", fine);
@@ -101,38 +140,32 @@ public class MemberFinesController {
         model.addAttribute("activePage", "fines");
 
         if (payosConfigured) {
-            // Check if an existing PayOS order was already settled before creating/reusing
-            if (fine.getPayosOrderCode() != null) {
-                try {
-                    String status = payOsService.getPaymentStatus(fine.getPayosOrderCode());
-                    if ("PAID".equalsIgnoreCase(status)) {
-                        fineService.confirmPayOsPayment(fineId, "PAYOS-" + fine.getPayosOrderCode());
-                        redirectAttributes.addFlashAttribute("successMessage",
-                                "Payment confirmed! Fine " + fine.getFineCode() + " has been marked as paid.");
-                        return "redirect:/member/fines";
-                    }
-                } catch (Exception ex) {
-                    log.debug("Pre-check PayOS status skipped for fine {}: {}", fineId, ex.getMessage());
-                }
+            if (fine.getPayosOrderCode() == null || fine.getPayosCheckoutUrl() == null
+                    || fine.getPayosQrCode() == null) {
+                redirectAttributes.addFlashAttribute("warningMessage",
+                        "Please review and confirm the payment details before continuing to PayOS.");
+                return "redirect:/member/fines/" + fineId + "/pay";
             }
 
             try {
-                Fine updated = payOsService.createOrReusePaymentLink(fine);
-                model.addAttribute("fine", updated);
-                model.addAttribute("qrCode", updated.getPayosQrCode());
-                model.addAttribute("checkoutUrl", updated.getPayosCheckoutUrl());
-                model.addAttribute("orderCode", updated.getPayosOrderCode());
-                model.addAttribute("description", "BN Fine " + fineId);
-                model.addAttribute("amount", PayOsService.resolveAmount(updated.getAmount()));
-                model.addAttribute("accountNumber", updated.getPayosAccountNumber());
-                model.addAttribute("accountName", updated.getPayosAccountName());
-                model.addAttribute("bankName", PayOsService.resolveBankName(updated.getPayosBankBin()));
+                String status = payOsService.getPaymentStatus(fine.getPayosOrderCode());
+                if ("PAID".equalsIgnoreCase(status)) {
+                    fineService.confirmPayOsPayment(fineId, "PAYOS-" + fine.getPayosOrderCode());
+                    redirectAttributes.addFlashAttribute("successMessage",
+                            "Payment confirmed! Fine " + fine.getFineCode() + " has been marked as paid.");
+                    return "redirect:/member/fines";
+                }
             } catch (Exception ex) {
-                log.error("PayOS createOrReusePaymentLink failed for fine {}: {}", fineId, ex.getMessage());
-                model.addAttribute("payosError", "Failed to create PayOS payment link. Please try again or pay at the desk.");
-                model.addAttribute("payosConfigured", false);
-                model.addAttribute("transactionRef", fallbackTransactionRef(fineId));
+                log.debug("PayOS status pre-check skipped for fine {}: {}", fineId, ex.getMessage());
             }
+            model.addAttribute("qrCode", fine.getPayosQrCode());
+            model.addAttribute("checkoutUrl", fine.getPayosCheckoutUrl());
+            model.addAttribute("orderCode", fine.getPayosOrderCode());
+            model.addAttribute("description", "BN Fine " + fineId);
+            model.addAttribute("amount", PayOsService.resolveAmount(fine.getAmount()));
+            model.addAttribute("accountNumber", fine.getPayosAccountNumber());
+            model.addAttribute("accountName", fine.getPayosAccountName());
+            model.addAttribute("bankName", PayOsService.resolveBankName(fine.getPayosBankBin()));
         } else {
             // Fallback: generate a deterministic local reference for manual verification
             model.addAttribute("transactionRef", fallbackTransactionRef(fineId));
@@ -221,7 +254,9 @@ public class MemberFinesController {
             // Payment not completed yet
             redirectAttributes.addFlashAttribute("warningMessage",
                     "Payment not yet confirmed. Please complete the scan or wait a moment.");
-            return "redirect:/member/fines/" + fineId + "/pay";
+            return fine.getPayosOrderCode() != null
+                    ? "redirect:/member/fines/" + fineId + "/pay/checkout"
+                    : "redirect:/member/fines/" + fineId + "/pay";
 
         } catch (Exception ex) {
             log.error("PayOS return handling error for fine {}: {}", fineId, ex.getMessage());
@@ -247,5 +282,15 @@ public class MemberFinesController {
 
     private static String fallbackTransactionRef(Long fineId) {
         return "REF-" + String.format("%05d", (fineId * 37 + 10000) % 100000);
+    }
+
+    private static void requireOwnedUnpaidFine(Fine fine, Long userId) {
+        if (!fine.getMember().getId().equals(userId)) {
+            throw new AccountException(HttpStatus.FORBIDDEN, "Access denied: This fine does not belong to you.");
+        }
+        if (fine.getStatus() != FineStatus.UNPAID) {
+            throw new AccountException(HttpStatus.BAD_REQUEST,
+                    "This fine cannot be paid right now (current status: " + fine.getStatus() + ").");
+        }
     }
 }

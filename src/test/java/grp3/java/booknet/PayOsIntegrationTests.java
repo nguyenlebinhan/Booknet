@@ -297,14 +297,33 @@ class PayOsIntegrationTests {
     }
 
     @Test
-    void payPageCreatesAndReusesPayOsLinkAndRendersQrUi() throws Exception {
-        // First visit -> POST /v2/payment-requests
-        String html = mvc.perform(get("/member/fines/{id}/pay", fine1.getId())
+    void paymentReviewRequiresConfirmationThenCreatesAndReusesPayOsLink() throws Exception {
+        mvc.perform(get("/member/fines/{id}/pay/checkout", fine1.getId())
+                        .with(user(new CustomUserDetails(member))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/member/fines/" + fine1.getId() + "/pay"))
+                .andExpect(flash().attributeExists("warningMessage"));
+        assertThat(createRequestCount.get()).isZero();
+
+        String reviewHtml = mvc.perform(get("/member/fines/{id}/pay", fine1.getId())
                         .with(user(new CustomUserDetails(member))))
                 .andExpect(status().isOk())
-                .andExpect(view().name("member/fines/pay"))
+                .andExpect(view().name("member/fines/confirm"))
                 .andExpect(model().attribute("payosConfigured", true))
                 .andReturn().getResponse().getContentAsString();
+
+        assertThat(reviewHtml)
+                .contains("Confirm Your Payment Details")
+                .contains("Confirm and Continue to PayOS")
+                .contains("No payment is made at this step")
+                .contains("name=\"_csrf\"");
+        assertThat(createRequestCount.get()).isZero();
+
+        mvc.perform(post("/member/fines/{id}/pay/confirm", fine1.getId())
+                        .with(csrf())
+                        .with(user(new CustomUserDetails(member))))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/member/fines/" + fine1.getId() + "/pay/checkout"));
 
         assertThat(createRequestCount.get()).isEqualTo(1);
         assertThat(lastClientId.get()).isEqualTo(TEST_CLIENT_ID);
@@ -318,6 +337,13 @@ class PayOsIntegrationTests {
         assertThat(reloaded.getPayosQrCode()).startsWith("000201");
         assertThat(reloaded.getPayosAccountNumber()).isEqualTo("VQRQ000123456");
 
+        String html = mvc.perform(get("/member/fines/{id}/pay/checkout", fine1.getId())
+                        .with(user(new CustomUserDetails(member))))
+                .andExpect(status().isOk())
+                .andExpect(view().name("member/fines/pay"))
+                .andExpect(model().attribute("orderCode", reloaded.getPayosOrderCode()))
+                .andReturn().getResponse().getContentAsString();
+
         assertThat(html)
                 .contains("booknet VietQR · PayOS")
                 .contains("id=\"qr-container\"")
@@ -326,20 +352,30 @@ class PayOsIntegrationTests {
                 .contains("Open PayOS Checkout")
                 .contains("Waiting for payment confirmation...");
 
-        // Second visit while PENDING -> reuses existing order without another POST
-        mvc.perform(get("/member/fines/{id}/pay", fine1.getId())
+        // A repeated confirmation while PENDING reuses the existing order.
+        mvc.perform(post("/member/fines/{id}/pay/confirm", fine1.getId())
+                        .with(csrf())
                         .with(user(new CustomUserDetails(member))))
-                .andExpect(status().isOk())
-                .andExpect(model().attribute("orderCode", reloaded.getPayosOrderCode()));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/member/fines/" + fine1.getId() + "/pay/checkout"));
 
         assertThat(createRequestCount.get()).isEqualTo(1);
     }
 
     @Test
-    void pollingEndpointConfirmsFineIdempotentlyAndDoesNotPollutePageVisitLogs() throws Exception {
-        mvc.perform(get("/member/fines/{id}/pay", fine1.getId())
+    void paymentConfirmationPostRequiresCsrf() throws Exception {
+        mvc.perform(post("/member/fines/{id}/pay/confirm", fine1.getId())
                         .with(user(new CustomUserDetails(member))))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
+        assertThat(createRequestCount.get()).isZero();
+    }
+
+    @Test
+    void pollingEndpointConfirmsFineIdempotentlyAndDoesNotPollutePageVisitLogs() throws Exception {
+        mvc.perform(post("/member/fines/{id}/pay/confirm", fine1.getId())
+                        .with(csrf())
+                        .with(user(new CustomUserDetails(member))))
+                .andExpect(status().is3xxRedirection());
 
         pageVisitLogs.deleteAll();
 
@@ -443,11 +479,11 @@ class PayOsIntegrationTests {
         fine1.setPayosOrderCode(444555666L);
         fines.saveAndFlush(fine1);
 
-        // Return while still PENDING -> redirect back to pay page with warning
+        // Return while still PENDING -> return to the active checkout with a warning
         mvc.perform(get("/member/fines/{id}/pay/return", fine1.getId())
                         .with(user(new CustomUserDetails(member))))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/member/fines/" + fine1.getId() + "/pay"))
+                .andExpect(redirectedUrl("/member/fines/" + fine1.getId() + "/pay/checkout"))
                 .andExpect(flash().attributeExists("warningMessage"));
 
         // Cancel -> redirect to fines list with cancelMessage

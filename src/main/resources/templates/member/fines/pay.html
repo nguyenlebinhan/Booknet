@@ -28,12 +28,12 @@
 
       <!-- Breadcrumb -->
       <nav class="fines-breadcrumb" aria-label="Breadcrumb">
-        <a th:href="@{/member/fines}" class="btn-nav-back">
+        <a th:href="@{/member/fines/{id}/pay(id=${fine.id})}" class="btn-nav-back">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
             stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
-          Back to Fines
+          Back to Review
         </a>
         <span class="fines-crumb-sep">/</span>
         <span class="fines-crumb-current">QR Settlement</span>
@@ -45,6 +45,12 @@
         <h1 class="fines-title">Pay Overdue Fine by QR</h1>
         <p class="fines-subtitle">Scan the VietQR code with your banking app for instant automatic reconciliation.</p>
       </header>
+
+      <ol class="payment-steps" aria-label="Payment progress">
+        <li class="payment-step is-complete"><span>✓</span> Review</li>
+        <li class="payment-step is-current"><span>2</span> Pay by QR</li>
+        <li class="payment-step"><span>3</span> Confirmation</li>
+      </ol>
 
       <!-- Optional Alert Banners -->
       <div th:if="${warningMessage}" class="fines-alert fines-alert-warning" role="alert">

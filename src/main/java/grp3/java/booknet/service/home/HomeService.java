@@ -12,6 +12,7 @@ import grp3.java.booknet.repository.book.BookRepository;
 import grp3.java.booknet.repository.catalog.CatalogStatsRepository;
 import grp3.java.booknet.repository.user.UserRepository;
 import grp3.java.booknet.service.catalog.CatalogService;
+import grp3.java.booknet.service.catalog.BookRatingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,7 @@ public class HomeService {
     private final UserRepository users;
     private final CatalogStatsRepository stats;
     private final CatalogService catalog;
+    private final BookRatingService bookRatingService;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -48,17 +50,18 @@ public class HomeService {
             genres.add(new Genre((Integer) row[0], (String) row[1], ((Number) row[2]).longValue(), GENRE_ICONS.get(i)));
         }
 
-        CatalogFilter mostPopular = new CatalogFilter();
-        mostPopular.setSort("popular");
+        CatalogFilter topRated = new CatalogFilter();
+        topRated.setSort("top-rated");
         List<CatalogBookView> shelf = titles == 0 ? List.of()
-                : catalog.search(mostPopular, PageRequest.of(0, 4), false).getContent();
+                : catalog.search(topRated, PageRequest.of(0, 4), false).getContent();
 
         List<QuickLink> quick = new ArrayList<>();
         shelf.stream().flatMap(book -> book.authors().stream()).findFirst()
                 .ifPresent(author -> quick.add(new QuickLink(author, author, null)));
         genres.stream().limit(2).forEach(genre -> quick.add(new QuickLink(genre.name(), null, genre.id())));
 
-        return new HomeView(titles, users.countByRole(UserRole.ROLE_USER), genres, shelf, quick,
+        return new HomeView(titles, users.countByRole(UserRole.ROLE_USER), genres, shelf,
+                bookRatingService.getRatingSummaries(shelf.stream().map(CatalogBookView::id).toList()), quick,
                 opening(LocalDateTime.now(clock.withZone(LIBRARY_ZONE))));
     }
 

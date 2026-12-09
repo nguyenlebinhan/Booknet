@@ -140,6 +140,7 @@
               <span>Sort by:</span>
               <select id="catalogSort" th:field="*{sort}" form="catalogFilterForm">
                 <option value="popular">Most popular</option>
+                <option value="top-rated">Top user rated</option>
                 <option value="recent">Recently added</option>
                 <option value="title-asc">Title A–Z</option>
                 <option value="title-desc">Title Z–A</option>
@@ -171,10 +172,10 @@
               <div class="book-information">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                   <p class="book-category" style="margin-bottom: 0;" th:text="${book.categories.isEmpty() ? 'BOOKNET COLLECTION' : book.categories.get(0)}">LITERATURE</p>
-                  <div class="book-card-rating" th:with="ratingInfo=${ratingSummaries != null ? ratingSummaries.get(book.id) : null}" th:if="${ratingInfo != null and ratingInfo.totalRatings > 0}" style="display: inline-flex; align-items: center; gap: 3px;">
+                  <div class="book-card-rating" th:if="${ratingSummaries != null and ratingSummaries.containsKey(book.id) and ratingSummaries.get(book.id).totalRatings > 0}" style="display: inline-flex; align-items: center; gap: 3px;">
                     <span class="star-icon filled" style="font-size: 13px; color: #f59e0b;">★</span>
-                    <span class="rating-val" style="font-size: 12px; font-weight: 600; color: var(--bn-ink);" th:text="${#numbers.formatDecimal(ratingInfo.averageRating, 1, 1)}">4.5</span>
-                    <span class="rating-cnt" style="font-size: 11px; color: var(--bn-muted);" th:text="'(' + ${ratingInfo.totalRatings} + ')'">(12)</span>
+                    <span class="rating-val" style="font-size: 12px; font-weight: 600; color: var(--bn-ink);" th:text="${#numbers.formatDecimal(ratingSummaries.get(book.id).averageRating, 1, 1)}">4.5</span>
+                    <span class="rating-cnt" style="font-size: 11px; color: var(--bn-muted);" th:text="${'(' + ratingSummaries.get(book.id).totalRatings + ')'}">(12)</span>
                   </div>
                 </div>
                 <h2><a class="book-title-link" th:href="@{/catalog/{id}(id=${book.id})}" th:text="${book.title}">Book title</a></h2>

@@ -368,6 +368,14 @@
   padding-top: 20px;
 }
 
+.home-rating-kicker {
+  margin: 0 0 5px;
+  color: var(--bn-ochre);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.1px;
+}
+
 .home-outline-btn {
   display: inline-flex;
   flex-shrink: 0;
@@ -488,6 +496,24 @@
 
 .home-book-author {
   color: var(--bn-muted);
+  font-size: 12px;
+}
+
+.home-book-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--bn-muted);
+  font-size: 11px;
+}
+
+.home-book-rating > span:first-child {
+  color: #d97706;
+  font-size: 14px;
+}
+
+.home-book-rating strong {
+  color: var(--bn-ink);
   font-size: 12px;
 }
 

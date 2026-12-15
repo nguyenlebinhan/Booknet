@@ -45,8 +45,20 @@ echo "    task: $TASK_ID"
 
 echo ">>> Cho task RUNNING..."
 aws ecs wait tasks-running --cluster "$CLUSTER" --tasks "$TASK_ARN"
-# Agent ECS Exec can vai giay sau khi task RUNNING moi san sang nhan lenh.
-sleep 10
+
+# ECS Exec Agent la mot managed agent rieng, khoi dong SAU khi container da
+# RUNNING - co the mat them 30-90s. Cho den khi agent that su RUNNING, khong
+# doan mo mot con so sleep co dinh (hay gay loi InvalidParameterException).
+echo ">>> Cho ECS Exec agent san sang..."
+AGENT_STATUS=""
+for i in $(seq 1 24); do
+  AGENT_STATUS="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK_ARN" \
+    --query 'tasks[0].containers[0].managedAgents[?name==`ExecuteCommandAgent`].lastStatus | [0]' \
+    --output text 2>/dev/null)"
+  [ "$AGENT_STATUS" = "RUNNING" ] && { echo "    agent RUNNING sau ${i}x5s"; break; }
+  sleep 5
+done
+[ "$AGENT_STATUS" = "RUNNING" ] || echo "    canh bao: agent van la '$AGENT_STATUS', van thu execute-command..." >&2
 
 cleanup() {
   echo ">>> Dung task tam ($TASK_ID)"

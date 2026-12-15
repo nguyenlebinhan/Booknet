@@ -12,6 +12,7 @@ FROM mysql:8.4
 # mysql:8.4 đã có sẵn client mysql/mysqladmin. Không chạy mysqld ở đây.
 COPY database/booknet_db.sql /seed/booknet_db.sql
 COPY database/migrations/ /seed/migrations/
+COPY database/booknet-seed-production.sql /seed/booknet-seed-production.sql
 COPY deploy/aws-native/seeder/seed.sh /usr/local/bin/seed.sh
 
 RUN chmod +x /usr/local/bin/seed.sh

@@ -18,11 +18,11 @@ chi phí không còn là ràng buộc — ràng buộc duy nhất là **phải t
 | ECS Fargate 1 vCPU / 2 GB | 0,057 | 0,11 |
 | RDS `db.t4g.micro` | 0,019 | 0,04 |
 | NAT Gateway (+data) | 0,050 | 0,10 |
-| CloudWatch, ECR, Secrets, EFS | ~0,01 | 0,02 |
+| CloudWatch, ECR, Secrets, S3 | ~0,01 | 0,02 |
 | **Tổng** | **~0,17** | **~0,34 USD** |
 
 Cộng thêm thời gian dựng và tập dượt (~4 giờ) thì cả quá trình ≈ **1 USD**.
-Phần còn lại giữa các lần demo (RDS đã stop + EFS + Secrets + ECR) ≈ **4,5
+Phần còn lại giữa các lần demo (RDS đã stop + S3 + Secrets + ECR) ≈ **4,5
 USD/tháng**, và `nuke.sh` đưa về **0**.
 
 Nguy hiểm duy nhất: **quên tắt**. Để nguyên 30 ngày ≈ **125 USD** — gần hết số
@@ -56,19 +56,20 @@ credit bạn có. Vì vậy `down.sh` xoá hẳn ALB và NAT chứ không chỉ 
   │   │ ECS Fargate service  (desired = 1)       │───────┘                        │
   │   │ Spring Boot, profile prod                │                                │
   │   │ ├─ Secrets Manager -> biến môi trường    │  (ECS inject lúc khởi động)    │
-  │   │ ├─ EFS access point -> /app/uploads      │  (ảnh bìa + avatar)            │
+  │   │ ├─ S3 -> ảnh bìa + avatar (SDK, qua       │  (S3CoverImageStorage, prod)   │
+  │   │ │  S3 Gateway Endpoint, không qua NAT)    │                                │
   │   │ └─ CloudWatch Logs  -> /ecs/booknet      │                                │
   │   └───────────┬──────────────────────────────┘                                │
   │               │ MySQL 3306 (TLS, chỉ SG của task được vào)                    │
-  │   ┌───────────▼──────────────┐   ┌──────────────────┐   ┌──────────────────┐  │
-  │   │ RDS MySQL 8.0            │   │ EFS (encrypted)  │   │ S3 Gateway       │  │
-  │   │ mật khẩu do RDS tự sinh  │   │ uploads, IA 30d  │   │ Endpoint (free)  │  │
-  │   │ + tự xoay trong Secrets  │   └──────────────────┘   └──────────────────┘  │
+  │   ┌───────────▼──────────────┐                        ┌──────────────────┐   │
+  │   │ RDS MySQL 8.0            │                        │ S3 Gateway       │   │
+  │   │ mật khẩu do RDS tự sinh  │                        │ Endpoint (free)  │   │
+  │   │ + tự xoay trong Secrets  │                        └──────────────────┘   │
   │   │ PI + Enhanced Monitoring │                                                │
   │   └──────────────────────────┘                                                │
   └─────────────────────────────────────────────────────────────────────────────┘
 
-   ECR (image)   CloudWatch alarms + dashboard   SNS -> email   ECS Exec (shell)
+   ECR (image)   S3 uploads bucket   CloudWatch alarms + dashboard   SNS -> email   ECS Exec (shell)
 ```
 
 Ba stack CloudFormation, tách theo **tốc độ thay đổi** — đây là lý do thật sự
@@ -77,7 +78,7 @@ người ta chia stack, không phải để cho đẹp:
 | Stack | Chứa gì | Đổi khi nào |
 | --- | --- | --- |
 | `booknet-foundation` | VPC, subnet, NAT (cờ bật/tắt), S3 endpoint, SG, ECR, Secrets, **ACM** | gần như không bao giờ |
-| `booknet-data` | RDS, EFS | hiếm — và xoá là mất dữ liệu |
+| `booknet-data` | RDS, S3 uploads bucket | hiếm — và xoá là mất dữ liệu |
 | `booknet-service` | ALB, listener, Route 53 record, ECS cluster/task/service, alarm, dashboard | **mỗi lần demo** (tạo rồi xoá) |
 
 ACM nằm ở stack foundation có lý do: xác thực DNS mất vài phút, không nên làm
@@ -95,9 +96,9 @@ lại mỗi lần bật hệ thống trước giờ demo.
 | ALB | `30-service.yml` | Target group, health check, sticky session, HTTP→HTTPS redirect |
 | ACM + Route 53 | `Certificate`, `DnsRecord` | TLS miễn phí, tự gia hạn, alias record không tính tiền truy vấn |
 | ECS Fargate | `TaskDefinition`, `Service` | Không quản máy; CPU/RAM khai báo theo task; `awsvpc` mỗi task một ENI |
-| Tách 2 IAM role | `ExecutionRole` vs `TaskRole` | Agent kéo image/đọc secret ≠ ứng dụng truy cập EFS |
+| Tách 2 IAM role | `ExecutionRole` vs `TaskRole` | Agent kéo image/đọc secret ≠ ứng dụng truy cập S3 |
 | Secrets Manager | `Secrets:` trong task definition | Secret không nằm trong image, không nằm trong env file; RDS tự xoay mật khẩu |
-| EFS + Access Point | `20-data.yml`, `MountPoints` | Filesystem của Fargate mất khi task chết; access point ép uid/gid 1001 |
+| S3 cho ảnh bìa/avatar | `20-data.yml` (`UploadsBucket`), `S3CoverImageStorage`/`S3AvatarImageStorage` | Filesystem của Fargate mất khi task chết nên không lưu local; S3 bền vững, không cần mount, không cần NAT nhờ Gateway Endpoint |
 | RDS được quản lý | `20-data.yml` | Multi-AZ, backup tự động, Performance Insights, slow query log |
 | ECS Exec | `EnableExecuteCommand`, policy `ssmmessages` | Mở shell vào container không cần SSH, không cần bastion |
 | Task chạy một lần | `SeederTaskDefinition` + `seed-db.sh` | Job khởi tạo dữ liệu chạy *trong* VPC, DB không cần public |
@@ -140,7 +141,7 @@ Mỗi template đều có comment giải thích **vì sao** chọn như vậy �
 ## 5. Dựng hệ thống (một lần, ~25 phút)
 
 ```bash
-bash deploy/aws-native/scripts/provision.sh     # VPC + NAT + ECR + ACM + RDS + EFS (~15')
+bash deploy/aws-native/scripts/provision.sh     # VPC + NAT + ECR + ACM + RDS + S3 uploads (~15')
 bash deploy/aws-native/scripts/put-secrets.sh   # .env  -> Secrets Manager
 bash deploy/aws-native/scripts/push-image.sh    # build + push app & seeder (~6')
 bash deploy/aws-native/scripts/up.sh            # ALB + ECS service, chờ healthy (~6')
@@ -156,8 +157,8 @@ curl -s https://<domain>/login | head -40  # form login render được
 
 Rồi tự tay thử hết luồng: đăng ký → nhận email xác thực → bấm link → đăng nhập
 Google → upload ảnh bìa → **xoá task** (`aws ecs update-service --force-new-deployment`)
-→ kiểm tra ảnh vẫn còn (chứng minh EFS hoạt động, đây là câu hỏi hay bị hỏi khi
-bảo vệ).
+→ kiểm tra ảnh vẫn còn (chứng minh ảnh thật sự nằm trên S3 chứ không phải đĩa
+tạm của task, đây là câu hỏi hay bị hỏi khi bảo vệ).
 
 **Tập dượt xong thì chạy ngay:**
 
@@ -200,7 +201,7 @@ aws ecs stop-task --cluster booknet-cluster --task <task-id>
 | ALB | 0,025 USD/giờ **dù không ai truy cập** ≈ 18 USD/tháng | `down.sh` xoá hẳn stack service |
 | NAT Gateway | 0,045 USD/giờ ≈ 32 USD/tháng | `down.sh` đổi `NatGatewayEnabled=false` (stack update) |
 | Fargate + RDS compute | tính theo giờ chạy | `down.sh` xoá service, `stop-db-instance` |
-| RDS storage, EFS, Secrets, ECR | không tắt được nếu muốn giữ dữ liệu | ~4,5 USD/tháng; `nuke.sh` nếu muốn về 0 |
+| RDS storage, S3, Secrets, ECR | không tắt được nếu muốn giữ dữ liệu | ~4,5 USD/tháng; `nuke.sh` nếu muốn về 0 |
 
 **RDS chỉ cho stop tối đa 7 ngày**, sau đó AWS tự start lại. Nếu lần demo sau
 cách hơn một tuần: `nuke.sh` rồi `provision.sh` lại, hoặc đặt nhắc stop lại.
@@ -222,9 +223,9 @@ cách hơn một tuần: `nuke.sh` rồi `provision.sh` lại, hoặc đặt nh�
   nên `DesiredCount` cố ý giới hạn ở 1.
 - **CI/CD**: GitHub Actions + OIDC role (không cần access key dài hạn) →
   `push-image.sh` + `aws ecs update-service --force-new-deployment`.
-- **S3 thay EFS cho ảnh**: `LocalCoverImageStorage` nằm sau một interface nên
-  viết thêm bản dùng S3 là thay được, rẻ hơn và không cần mount.
-- **WAF trước ALB**, **CloudFront + S3 cho static**, **RDS Proxy** — mỗi thứ là
+- **CloudFront trước S3**: ảnh bìa/avatar hiện phục vụ thẳng từ `UploadsBucket`;
+  thêm CloudFront phía trước để cache + HTTPS edge, giảm tải S3 và latency.
+- **WAF trước ALB**, **RDS Proxy** — mỗi thứ là
   một bài học riêng, đừng làm cùng lúc trước ngày demo.
 
 ---
@@ -251,7 +252,7 @@ deploy/aws-native/
 ├── demo.env.example               # cấu hình cho script (copy thành demo.env)
 ├── cloudformation/
 │   ├── 10-foundation.yml          # VPC 2AZ, NAT có cờ, S3 endpoint, SG, ECR, Secrets, ACM
-│   ├── 20-data.yml                # RDS MySQL private + EFS + access point
+│   ├── 20-data.yml                # RDS MySQL private + S3 uploads bucket
 │   └── 30-service.yml             # ALB, ECS Fargate, seeder task, alarm, dashboard
 ├── seeder/
 │   ├── Dockerfile                 # mysql client + file dump
@@ -264,6 +265,7 @@ deploy/aws-native/
     ├── up.sh                      # TRƯỚC DEMO: NAT on, RDS start, deploy stack 30
     ├── seed-db.sh                 # chạy task seeder nạp dữ liệu mẫu
     ├── db-shell.sh                # mở mysql client vào RDS qua ECS Exec (DML/DDL thủ công)
+    ├── apply-production-seed.sh   # nạp database/booknet-seed-production.sql, không cần dán tay
     ├── down.sh                    # SAU DEMO: xoá stack 30, RDS stop, NAT off
     └── nuke.sh                    # xoá sạch về 0 USD
 ```
@@ -300,3 +302,20 @@ bash deploy/aws-native/scripts/db-shell.sh
 Script mở `mysql>` ngay trong terminal của bạn, gõ SQL bình thường, `exit` hoặc
 Ctrl+D để thoát — task tạm tự dừng ngay sau đó (không tính thêm phí Fargate).
 Không bao giờ expose RDS ra Internet trong suốt quá trình này.
+
+### Nạp batch `database/booknet-seed-production.sql` không cần dán tay
+
+File này tương đương `DevelopmentUserDataInitializer`/`DevelopmentBookDataInitializer`
+(profile `local`), viết idempotent (`INSERT IGNORE`/`WHERE NOT EXISTS`) nên chạy
+lại nhiều lần không tạo trùng. Thay vì mở `db-shell.sh` rồi copy-paste cả khối
+vào prompt `mysql>`, dùng:
+
+```bash
+bash deploy/aws-native/scripts/apply-production-seed.sh
+```
+
+Script này chạy đúng task Fargate tạm như `db-shell.sh`, nhưng thay vì mở shell
+tương tác thì chạy thẳng một lệnh `mysql ... < /seed/booknet-seed-production.sql`
+rồi tự thoát và tự dừng task. File `.sql` đã được build sẵn vào image seeder
+(`deploy/aws-native/seeder/Dockerfile`) — nếu image trên ECR chưa có bản mới
+nhất, chạy `push-image.sh` trước.

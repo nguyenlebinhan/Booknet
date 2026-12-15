@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1154" height="711" viewBox="0 0 1154 711" role="img" aria-labelledby="heading">
+  <title id="heading">1.4.1 Screens Flow — Member</title>
+  <style>
+    text { font-family: Arial, sans-serif; fill: black; stroke: none; text-anchor: middle }
+    .heading { font-size: 23px; font-weight: bold; text-anchor: start }
+    .screen-label { font-size: 17px }
+    .edge-label { font-size: 14px; paint-order: stroke; stroke: white; stroke-width: 4px }
+    .note { font-size: 14px; text-anchor: start }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 11 10" refX="10" refY="5" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L11 5 L0 10 L3 5 Z" fill="black"/></marker></defs>
+  <rect width="1154" height="711" fill="white"/>
+  <text x="22" y="31" class="heading">1.4.1 Screens Flow — Member</text>
+  <g fill="none" stroke="black" stroke-width="1.55">
+    <path d="M 172.5 320 L 212 320"/>
+    <path d="M 212 101 L 212 632"/>
+    <path d="M 212 101 L 252 101" marker-end="url(#arrow)"/>
+    <path d="M 212 210 L 252 210" marker-end="url(#arrow)"/>
+    <path d="M 212 292 L 234 292" marker-end="url(#arrow)"/>
+    <path d="M 212 433 L 252 433" marker-end="url(#arrow)"/>
+    <path d="M 212 559 L 252 559" marker-end="url(#arrow)"/>
+    <path d="M 212 632 L 252 632" marker-end="url(#arrow)"/>
+    <path d="M 418 101 L 484 101" marker-end="url(#arrow)"/>
+    <path d="M 650 101 L 719 101" marker-end="url(#arrow)"/>
+    <path d="M 885 101 L 966 101" marker-end="url(#arrow)"/>
+    <path d="M 567 125.5 L 567 162 L 335 162 L 335 185.5" marker-end="url(#arrow)"/>
+    <path d="M 436 292 L 484 292" marker-end="url(#arrow)"/>
+    <path d="M 650 292 L 719 292" marker-end="url(#arrow)"/>
+    <path d="M 436 292 L 446 292 L 446 357 L 484 357" marker-end="url(#arrow)"/>
+    <path d="M 418 433 L 484 433" marker-end="url(#arrow)"/>
+    <path d="M 650 433 L 719 433" marker-end="url(#arrow)"/>
+    <path d="M 885 433 L 966 433" marker-end="url(#arrow)"/>
+    <path d="M 1049 457.5 L 1049 503 L 335 503 L 335 457.5" marker-end="url(#arrow)"/>
+    <path d="M 802 457.5 L 802 503"/>
+    <path d="M 418 559 L 484 559" marker-end="url(#arrow)"/>
+    <path d="M 650 559 L 719 559" marker-end="url(#arrow)"/>
+    <path d="M 567 583.5 L 567 607.5" marker-end="url(#arrow)"/>
+    <path d="M 650 632 L 802 632 L 802 583.5" marker-end="url(#arrow)"/>
+  </g>
+  <g fill="white" stroke="black" stroke-width="1.55">
+    <g><title>Member Home</title><rect x="27.5" y="295.5" width="145" height="49"/><text x="100" y="326" class="screen-label">Member Home</text></g>
+    <g><title>Book Catalog</title><rect x="252" y="76.5" width="166" height="49"/><text x="335" y="107" class="screen-label">Book Catalog</text></g>
+    <g><title>Book Details</title><rect x="484" y="76.5" width="166" height="49"/><text x="567" y="107" class="screen-label">Book Details</text></g>
+    <g><title>Confirm Borrow Request</title><rect x="719" y="76.5" width="166" height="49"/><text x="802" y="97.5" class="screen-label">Confirm Borrow</text><text x="802" y="116.5" class="screen-label">Request</text></g>
+    <g><title>My Books</title><rect x="966" y="76.5" width="166" height="49"/><text x="1049" y="107" class="screen-label">My Books</text></g>
+    <g><title>My Reservations</title><rect x="252" y="185.5" width="166" height="49"/><text x="335" y="216" class="screen-label">My Reservations</text></g>
+    <g><title>My Books (Loans, Favorites, History)</title><rect x="234" y="267.5" width="202" height="49"/><text x="335" y="288.5" class="screen-label">My Books</text><text x="335" y="307.5" class="screen-label">(Loans, Favorites, History)</text></g>
+    <g><title>Return Details</title><rect x="484" y="267.5" width="166" height="49"/><text x="567" y="298" class="screen-label">Return Details</text></g>
+    <g><title>My Books</title><rect x="719" y="267.5" width="166" height="49"/><text x="802" y="298" class="screen-label">My Books</text></g>
+    <g><title>Return Receipt (History dialog)</title><rect x="484" y="332.5" width="166" height="49"/><text x="567" y="353.5" class="screen-label">Return Receipt</text><text x="567" y="372.5" class="screen-label">(History dialog)</text></g>
+    <g><title>Overdue Fines</title><rect x="252" y="408.5" width="166" height="49"/><text x="335" y="439" class="screen-label">Overdue Fines</text></g>
+    <g><title>Confirm Your Payment Details</title><rect x="484" y="408.5" width="166" height="49"/><text x="567" y="429.5" class="screen-label">Confirm Your</text><text x="567" y="448.5" class="screen-label">Payment Details</text></g>
+    <g><title>Pay Overdue Fine by QR</title><rect x="719" y="408.5" width="166" height="49"/><text x="802" y="429.5" class="screen-label">Pay Overdue Fine</text><text x="802" y="448.5" class="screen-label">by QR</text></g>
+    <g><title>PayOS Checkout (External)</title><rect x="966" y="408.5" width="166" height="49"/><text x="1049" y="429.5" class="screen-label">PayOS Checkout</text><text x="1049" y="448.5" class="screen-label">(External)</text></g>
+    <g><title>My Profile</title><rect x="252" y="534.5" width="166" height="49"/><text x="335" y="565" class="screen-label">My Profile</text></g>
+    <g><title>Password Settings</title><rect x="484" y="534.5" width="166" height="49"/><text x="567" y="565" class="screen-label">Password Settings</text></g>
+    <g><title>Sign In</title><rect x="719" y="534.5" width="166" height="49"/><text x="802" y="565" class="screen-label">Sign In</text></g>
+    <g><title>Notifications</title><rect x="252" y="607.5" width="166" height="49"/><text x="335" y="638" class="screen-label">Notifications</text></g>
+    <g><title>Reset Password</title><rect x="484" y="607.5" width="166" height="49"/><text x="567" y="638" class="screen-label">Reset Password</text></g>
+  </g>
+  <text x="674" y="90" class="edge-label">Borrow</text>
+  <text x="928" y="90" class="edge-label">Submit</text>
+  <text x="450" y="152" class="edge-label">Reserve</text>
+  <text x="462" y="281" class="edge-label">Return</text>
+  <text x="684" y="281" class="edge-label">Submit</text>
+  <text x="451" y="347" class="edge-label">History</text>
+  <text x="451" y="422" class="edge-label">Pay</text>
+  <text x="686" y="422" class="edge-label">Confirm</text>
+  <text x="925" y="422" class="edge-label">Open PayOS</text>
+  <text x="932" y="492" class="edge-label">PayOS return / cancel</text>
+  <text x="696" y="492" class="edge-label">Payment confirmed</text>
+  <text x="682" y="548" class="edge-label">Save</text>
+  <text x="605" y="602" class="edge-label">Email link</text>
+  <text x="688" y="622" class="edge-label">Save</text>
+  <text x="23" y="688" class="note">My Books also handles renewal requests and return notices. The fine list shows the result after payment or cancellation.</text>
+</svg>

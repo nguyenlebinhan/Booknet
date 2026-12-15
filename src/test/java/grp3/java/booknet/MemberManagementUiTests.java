@@ -11,8 +11,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,6 +28,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestPropertySource(properties =
+        "spring.datasource.url=jdbc:h2:mem:booknet_member_management_test;MODE=MySQL;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000")
+@Transactional
 class MemberManagementUiTests {
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
@@ -43,6 +48,7 @@ class MemberManagementUiTests {
         tokens.deleteAll();
         identities.deleteAll();
         audits.deleteAll();
+        cards.deleteAll();
         users.deleteAll();
         librarian = save("Library Staff", "staff@example.com", UserRole.ROLE_LIBRARIAN);
         admin = save("Library Admin", "admin@example.com", UserRole.ROLE_ADMIN);
@@ -227,8 +233,8 @@ class MemberManagementUiTests {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         String account = mvc.perform(get("/account/profile").with(user(new CustomUserDetails(member))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(account).contains("name=\"fullName\"", "name=\"_csrf\"", "BN-", "Pending", "Card issued</small><span>—</span>", "This is not your card",
-                        "id=\"booknet-navbar\"")
+        assertThat(account).contains("name=\"fullName\"", "name=\"_csrf\"", "name=\"avatarFile\"",
+                        "enctype=\"multipart/form-data\"", "Help & Support", "Contact support", "id=\"booknet-navbar\"")
                 .doesNotContain("th:field", "Member management</a>", "Authorization</a>");
         write("account", account);
         write("reset-expired", mvc.perform(get("/reset-password")).andExpect(status().isOk())

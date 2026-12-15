@@ -1,0 +1,403 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Booknet (ban thuan AWS) - Stack 1/3: nen tang mang va registry.
+  VPC 2 AZ theo chuan 3-tier: subnet public cho ALB, subnet private cho
+  Fargate task va RDS. Kem NAT Gateway (bat/tat duoc de khong chay tien ngoai
+  gio demo), S3 Gateway Endpoint (mien phi), ECR, Secrets Manager.
+
+# ==============================================================================
+# PARAMETERS
+# ==============================================================================
+Parameters:
+  ProjectName:
+    Type: String
+    Default: booknet
+    Description: Tien to cho moi ten resource va ten export.
+
+  NatGatewayEnabled:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: >
+      NAT Gateway cho task o subnet private goi ra Internet (ECR, Google OAuth,
+      Gemini, PayOS, SMTP). Gia ~0.045 USD/gio = ~32 USD/thang neu de quen.
+      scripts/down.sh set ve false sau demo; scripts/up.sh set lai true.
+
+  DomainName:
+    Type: String
+    Default: ""
+    Description: >
+      Vi du booknet.example.com. Chung chi ACM duoc tao o stack nay (song lau
+      dai) de khong phai xac thuc DNS lai moi lan dung/dung lai stack 30.
+
+  HostedZoneId:
+    Type: String
+    Default: ""
+    Description: ID hosted zone Route 53 chua DomainName - dung de ACM tu xac thuc DNS.
+
+  EnableAlbAccessLogs:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Tao bucket S3 nhan access log cua ALB. Chi bat o vung co trong Mappings
+      ben duoi (ELB o vung cu dung account ID rieng de ghi log, khong dung
+      service principal).
+
+# Account ID cua Elastic Load Balancing theo vung - dung trong bucket policy.
+Mappings:
+  ElbLogAccount:
+    ap-southeast-1: { AccountId: "114774131450" }
+    ap-southeast-2: { AccountId: "783225319266" }
+    ap-northeast-1: { AccountId: "582318560864" }
+    ap-south-1: { AccountId: "718504428378" }
+    us-east-1: { AccountId: "127311923021" }
+    us-west-2: { AccountId: "797873946194" }
+    eu-west-1: { AccountId: "156460612806" }
+
+Conditions:
+  NatOn: !Equals [!Ref NatGatewayEnabled, "true"]
+  AlbLogsOn: !Equals [!Ref EnableAlbAccessLogs, "true"]
+  HasDomain: !And
+    - !Not [!Equals [!Ref DomainName, ""]]
+    - !Not [!Equals [!Ref HostedZoneId, ""]]
+
+# ==============================================================================
+# RESOURCES
+# ==============================================================================
+Resources:
+
+  # ---------------------------------------------------------------------------
+  # VPC
+  # ---------------------------------------------------------------------------
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.40.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-vpc" }]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-igw" }]
+
+  VpcGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  # --- Tier 1: public, chi chua ALB va NAT Gateway --------------------------
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.40.0.0/20
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+      Tags:
+        - { Key: Name, Value: !Sub "${ProjectName}-public-a" }
+        - { Key: Tier, Value: public }
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.40.16.0/20
+      AvailabilityZone: !Select [1, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+      Tags:
+        - { Key: Name, Value: !Sub "${ProjectName}-public-b" }
+        - { Key: Tier, Value: public }
+
+  # --- Tier 2+3: private, chua Fargate task va RDS --------------------------
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.40.32.0/20
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      Tags:
+        - { Key: Name, Value: !Sub "${ProjectName}-private-a" }
+        - { Key: Tier, Value: private }
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.40.48.0/20
+      AvailabilityZone: !Select [1, !GetAZs ""]
+      Tags:
+        - { Key: Name, Value: !Sub "${ProjectName}-private-b" }
+        - { Key: Tier, Value: private }
+
+  # ---------------------------------------------------------------------------
+  # Routing
+  # ---------------------------------------------------------------------------
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-rt-public" }]
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: VpcGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetARouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnetA, RouteTableId: !Ref PublicRouteTable }
+
+  PublicSubnetBRouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnetB, RouteTableId: !Ref PublicRouteTable }
+
+  # Mot NAT Gateway dung chung cho ca 2 AZ: re bang nua so voi chuan HA
+  # (moi AZ mot NAT), danh doi la NAT chet thi ca 2 AZ mat duong ra.
+  NatEip:
+    Type: AWS::EC2::EIP
+    Condition: NatOn
+    Properties:
+      Domain: vpc
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-nat-eip" }]
+
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Condition: NatOn
+    Properties:
+      AllocationId: !GetAtt NatEip.AllocationId
+      SubnetId: !Ref PublicSubnetA
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-nat" }]
+
+  PrivateRouteTableA:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-rt-private-a" }]
+
+  PrivateRouteTableB:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-rt-private-b" }]
+
+  PrivateDefaultRouteA:
+    Type: AWS::EC2::Route
+    Condition: NatOn
+    Properties:
+      RouteTableId: !Ref PrivateRouteTableA
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  PrivateDefaultRouteB:
+    Type: AWS::EC2::Route
+    Condition: NatOn
+    Properties:
+      RouteTableId: !Ref PrivateRouteTableB
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway
+
+  PrivateSubnetARouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PrivateSubnetA, RouteTableId: !Ref PrivateRouteTableA }
+
+  PrivateSubnetBRouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PrivateSubnetB, RouteTableId: !Ref PrivateRouteTableB }
+
+  # Gateway Endpoint cho S3: MIEN PHI, va vi layer image cua ECR nam tren S3
+  # nen no giam han luu luong (va tien) di qua NAT khi keo image.
+  S3GatewayEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      ServiceName: !Sub "com.amazonaws.${AWS::Region}.s3"
+      VpcEndpointType: Gateway
+      RouteTableIds:
+        - !Ref PrivateRouteTableA
+        - !Ref PrivateRouteTableB
+
+  # ---------------------------------------------------------------------------
+  # Security groups (dinh nghia o day de ca 2 stack sau deu import duoc)
+  # ---------------------------------------------------------------------------
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Booknet ALB - public HTTP/HTTPS
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP (redirect sang HTTPS) }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS }
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-sg-alb" }]
+
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Booknet Fargate task - chi nhan traffic tu ALB
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-sg-task" }]
+
+  TaskIngressFromAlb:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref TaskSecurityGroup
+      IpProtocol: tcp
+      FromPort: 8080
+      ToPort: 8080
+      SourceSecurityGroupId: !Ref AlbSecurityGroup
+      Description: Cong ung dung, chi ALB duoc goi
+
+  # ---------------------------------------------------------------------------
+  # ECR - noi chua image, Fargate keo tu day
+  # ---------------------------------------------------------------------------
+  Repository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Delete
+    Properties:
+      RepositoryName: !Ref ProjectName
+      ImageScanningConfiguration: { ScanOnPush: true }
+      EncryptionConfiguration: { EncryptionType: AES256 }
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Chi giu 10 image moi nhat",
+                "selection": { "tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": 10 },
+                "action": { "type": "expire" }
+              }
+            ]
+          }
+
+  # ---------------------------------------------------------------------------
+  # Secrets Manager - secret cua ung dung (DB co secret rieng do RDS quan ly)
+  # Dien gia tri thuc bang scripts/put-secrets.sh, khong bao gio commit.
+  # ---------------------------------------------------------------------------
+  AppSecrets:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub "${ProjectName}/app"
+      Description: Booknet - Google OAuth, Gemini, PayOS, SMTP, remember-me key
+      SecretString: |
+        {
+          "GOOGLE_CLIENT_ID": "replace-me",
+          "GOOGLE_CLIENT_SECRET": "replace-me",
+          "GEMINI_API_KEY": "",
+          "PAYOS_CLIENT_ID": "",
+          "PAYOS_API_KEY": "",
+          "PAYOS_CHECKSUM_KEY": "",
+          "MAIL_USERNAME": "",
+          "MAIL_PASSWORD": "",
+          "BOOKNET_REMEMBER_ME_KEY": "replace-me"
+        }
+
+  # ---------------------------------------------------------------------------
+  # ACM: chung chi TLS mien phi, ACM tu tao record xac thuc trong Route 53 va
+  # tu gia han. Dat o stack nen tang vi xac thuc DNS mat vai phut - khong nen
+  # lam lai moi lan bat stack service truoc demo.
+  # ---------------------------------------------------------------------------
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Condition: HasDomain
+    Properties:
+      DomainName: !Ref DomainName
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: !Ref DomainName
+          HostedZoneId: !Ref HostedZoneId
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-cert" }]
+
+  # ---------------------------------------------------------------------------
+  # Bucket nhan ALB access log (tuy chon)
+  # ---------------------------------------------------------------------------
+  AlbLogsBucket:
+    Type: AWS::S3::Bucket
+    Condition: AlbLogsOn
+    DeletionPolicy: Delete
+    Properties:
+      BucketName: !Sub "${ProjectName}-alb-logs-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      LifecycleConfiguration:
+        Rules:
+          - { Id: expire-logs, Status: Enabled, ExpirationInDays: 7 }
+
+  AlbLogsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Condition: AlbLogsOn
+    Properties:
+      Bucket: !Ref AlbLogsBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub
+                - "arn:${AWS::Partition}:iam::${ElbAccount}:root"
+                - ElbAccount: !FindInMap [ElbLogAccount, !Ref "AWS::Region", AccountId]
+            Action: s3:PutObject
+            Resource: !Sub "${AlbLogsBucket.Arn}/${ProjectName}/AWSLogs/${AWS::AccountId}/*"
+
+# ==============================================================================
+# OUTPUTS - cac stack 20 va 30 import qua Fn::ImportValue
+# ==============================================================================
+Outputs:
+  VpcId:
+    Value: !Ref Vpc
+    Export: { Name: !Sub "${ProjectName}-VpcId" }
+
+  PublicSubnets:
+    Value: !Join [",", [!Ref PublicSubnetA, !Ref PublicSubnetB]]
+    Export: { Name: !Sub "${ProjectName}-PublicSubnets" }
+
+  PrivateSubnets:
+    Value: !Join [",", [!Ref PrivateSubnetA, !Ref PrivateSubnetB]]
+    Export: { Name: !Sub "${ProjectName}-PrivateSubnets" }
+
+  AlbSecurityGroupId:
+    Value: !Ref AlbSecurityGroup
+    Export: { Name: !Sub "${ProjectName}-AlbSgId" }
+
+  TaskSecurityGroupId:
+    Value: !Ref TaskSecurityGroup
+    Export: { Name: !Sub "${ProjectName}-TaskSgId" }
+
+  RepositoryUri:
+    Value: !GetAtt Repository.RepositoryUri
+    Export: { Name: !Sub "${ProjectName}-RepoUri" }
+
+  RepositoryName:
+    Value: !Ref Repository
+    Export: { Name: !Sub "${ProjectName}-RepoName" }
+
+  AppSecretsArn:
+    Value: !Ref AppSecrets
+    Export: { Name: !Sub "${ProjectName}-AppSecretsArn" }
+
+  CertificateArn:
+    Condition: HasDomain
+    Description: Truyen gia tri nay vao tham so CertificateArn cua 30-service.yml.
+    Value: !Ref Certificate
+    Export: { Name: !Sub "${ProjectName}-CertificateArn" }
+
+  AlbLogsBucketName:
+    Condition: AlbLogsOn
+    Value: !Ref AlbLogsBucket
+    Export: { Name: !Sub "${ProjectName}-AlbLogsBucket" }
+
+  NatState:
+    Description: NAT dang bat hay tat (anh huong truc tiep tien theo gio).
+    Value: !Ref NatGatewayEnabled

@@ -16,10 +16,12 @@ import grp3.java.booknet.repository.user.OAuthIdentityRepository;
 import grp3.java.booknet.repository.user.UserRepository;
 import grp3.java.booknet.service.account.AccountMailService;
 import grp3.java.booknet.service.account.AccountService;
+import grp3.java.booknet.service.account.AvatarImageStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,9 +29,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -52,9 +51,7 @@ public class AccountServiceImpl implements AccountService {
     private final PasswordEncoder passwords;
     private final AccountMailService mail;
     private final Clock clock;
-
-    @org.springframework.beans.factory.annotation.Value("${app.storage.avatars-location:uploads/avatars}")
-    private String avatarsLocation;
+    private final AvatarImageStorage avatarImageStorage;
 
     public static String normalizeEmail(String email) {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
@@ -177,7 +174,7 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Transactional
-    @org.springframework.security.access.prepost.PreAuthorize("hasAuthority('PROFILE_UPDATE') or hasAuthority('USER_ACCESS_UPDATE')")
+    @PreAuthorize("hasAuthority('PROFILE_UPDATE') or hasAuthority('USER_ACCESS_UPDATE')")
     public ProfileResponse updateProfile(Long userId, ProfileUpdateRequest request) {
         User user = lockUser(userId);
         String name = request.fullName().trim();
@@ -200,12 +197,7 @@ public class AccountServiceImpl implements AccountService {
 
     private String saveAvatarFile(MultipartFile file, Long userId) {
         try {
-            String filename = UUID.randomUUID() + "_" + System.currentTimeMillis();
-            Path uploadDir = Paths.get(avatarsLocation).toAbsolutePath().normalize();
-            Files.createDirectories(uploadDir);
-            Path filePath = uploadDir.resolve(filename);
-            Files.write(filePath, file.getBytes());
-            return "/avatars/" + filename;
+            return avatarImageStorage.store(file, userId);
         } catch (IOException ex) {
             throw new AccountException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to upload avatar image.");
         }
@@ -224,7 +216,7 @@ public class AccountServiceImpl implements AccountService {
         catch(MailException ex){throw new AccountException(HttpStatus.SERVICE_UNAVAILABLE,"Unable to send the invitation. Please try again.");}
     }
     @Transactional
-    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN') and hasAuthority('USER_ACCESS_UPDATE')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('USER_ACCESS_UPDATE')")
     public void requestAdminReset(Long id){
         User user=lockUser(id);requirePasswordEligible(user);
         try{issueToken(user,AccountTokenPurpose.RESET_PASSWORD);}catch(MailException ex){

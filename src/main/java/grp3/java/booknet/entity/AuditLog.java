@@ -30,8 +30,6 @@ public class AuditLog {
     @ToString.Include
     private Long id;
 
-    // ── Người thực hiện ───────────────────────────────────────────────────────
-    /** Email của user thực hiện (không dùng FK để tránh cascade issue khi xóa user). */
     @Column(name = "actor_email", nullable = false, length = 150)
     private String actorEmail;
 

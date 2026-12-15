@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,7 +25,7 @@ public interface FineRepository extends JpaRepository<Fine, Long> {
         select f.member.id as memberId, sum(f.amount) as amount from Fine f
         where f.member.id in :memberIds and f.status = :status group by f.member.id
         """)
-    List<MemberBalance> summarizeMembers(java.util.Collection<Long> memberIds, FineStatus status);
+    List<MemberBalance> summarizeMembers(Collection<Long> memberIds, FineStatus status);
 
     // ── Giữ nguyên — đang được BorrowServiceImpl sử dụng ───────────────────
     boolean existsByMember_IdAndStatus(Long memberId, FineStatus status);

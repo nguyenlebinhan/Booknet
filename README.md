@@ -120,6 +120,54 @@ Open [http://localhost:8080](http://localhost:8080).
 java -jar target/Booknet-0.0.1-SNAPSHOT.jar
 ```
 
+### 5. Chạy bằng Docker (Docker Compose)
+
+Cách này không cần cài JDK/Maven/MySQL trên máy — chỉ cần Docker Desktop.
+
+```powershell
+# 1. Tạo file .env từ mẫu rồi điền Google OAuth / Gemini / ... (nếu chưa có)
+copy .env.example .env
+
+# 2. Build image và khởi động toàn bộ stack
+docker compose up -d --build
+
+# 3. Xem log ứng dụng
+docker compose logs -f app
+```
+
+| Service | Mô tả | Địa chỉ |
+| --- | --- | --- |
+| `app` | Spring Boot (Java 21) | http://localhost:8080 |
+| `mysql` | MySQL, tự nạp `database/booknet_db.sql` ở lần chạy đầu | `localhost:3307` |
+| `mailpit` | SMTP giả lập, xem mọi email hệ thống gửi | http://localhost:8025 |
+
+Lưu ý:
+
+- Mọi email (xác thực tài khoản, đặt lại mật khẩu, thông báo) được Mailpit giữ lại — mở
+  http://localhost:8025 để bấm vào link trong email. Muốn dùng SMTP thật thì comment 4 dòng
+  `MAIL_*` trong `docker-compose.yml` để các giá trị trong `.env` được áp dụng.
+- Ảnh bìa sách và avatar được lưu trong volume `uploads_data`, không mất khi container restart.
+- Dữ liệu MySQL nằm trong volume `mysql_data`. `docker compose down` giữ dữ liệu,
+  `docker compose down -v` xoá sạch để nạp lại file SQL từ đầu.
+- Đổi port nếu bị trùng bằng biến trong `.env`: `APP_HOST_PORT`, `MYSQL_HOST_PORT`,
+  `MAILPIT_UI_PORT`, `MAILPIT_SMTP_PORT`.
+- **Quan trọng:** `.env` phải dùng tên biến môi trường (`PAYOS_CLIENT_ID=...`), không dùng
+  dạng property có dấu chấm (`payos.client-id=...`), vì Docker Compose không đọc được
+  cú pháp đó.
+
+### 6. Triển khai lên AWS
+
+Có hai bản triển khai, chọn theo mục đích:
+
+| Bản | Kiến trúc | Chi phí | Dùng khi |
+| --- | --- | --- | --- |
+| **[deploy/aws-native/](deploy/aws-native/README.md)** | Thuần managed service: ALB + ACM + Route 53 + ECS Fargate + RDS + EFS + Secrets Manager + CloudWatch, VPC 2 AZ public/private | ~0,17 USD/**giờ** chạy; ~0,35 USD cho buổi demo 2 tiếng; ~4,5 USD/tháng khi đã `down.sh` | Demo/bảo vệ đồ án, học kiến trúc AWS thật. Bật bằng `up.sh`, **tắt ngay bằng `down.sh`** |
+| **[deploy/aws/](deploy/aws/README.md)** | Một máy (Lightsail hoặc EC2) chạy Docker Compose: Caddy + app + MySQL | ~12–21 USD/**tháng**, chạy 24/7 | Cần web online liên tục nhiều tháng với ngân sách 160 USD |
+
+Cả hai đều cần `server.forward-headers-strategy=framework` (đã có trong
+`application-prod.properties`) vì app chạy sau reverse proxy / load balancer, và
+đều cần domain thật + HTTPS để đăng nhập Google hoạt động.
+
 ---
 
 ## Contributors

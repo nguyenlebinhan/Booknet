@@ -64,8 +64,11 @@ class AssistantPageTests {
     @Test
     void thePanelGreetsGuestsWithStartersAndTheirAllowance() throws Exception {
         connected();
+        // The greeting states the assistant's scope as "I cannot see your account."
+        // (it replaced the earlier "Answers only about booknet" wording).
         assertThat(page()).contains("id=\"ai-panel\"", "Hello! I can help you find a book",
-                "How do I borrow a book?", "5 of 5 guest questions left today", "name=\"_csrf\"", "Answers only about booknet")
+                "How do I borrow a book?", "5 of 5 guest questions left today", "name=\"_csrf\"",
+                "I cannot see your account.")
                 .doesNotContain("id=\"ai-widget\"", "Sample conversation");
     }
 

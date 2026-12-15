@@ -126,15 +126,17 @@ class PayOsFallbackTests {
     void payPageShowsFallbackMessageWithoutErrorWhenPayOsUnconfigured() throws Exception {
         assertThat(payOsProperties.isConfigured()).isFalse();
 
-        String html = mvc.perform(get("/member/fines/{id}/pay", unpaidFine.getId())
+        // The QR/fallback page now lives behind the payment-review step, so the
+        // unconfigured notice renders at /pay/checkout; /pay is the review page.
+        String html = mvc.perform(get("/member/fines/{id}/pay/checkout", unpaidFine.getId())
                         .with(user(new CustomUserDetails(member))))
                 .andExpect(status().isOk())
-                .andExpect(view().name("member/fines/confirm"))
+                .andExpect(view().name("member/fines/pay"))
                 .andExpect(model().attribute("payosConfigured", false))
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html)
-                .contains("Online PayOS payment is not configured")
+                .contains("Online PayOS QR payment is not configured")
                 .contains("FN-2026-9001")
                 .contains("Back to Fines")
                 .doesNotContain("th:text=");

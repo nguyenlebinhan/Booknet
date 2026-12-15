@@ -51,4 +51,4 @@ uploads/
 Thumbs.db
 /.agents
 skills-lock.json
-/.codex-artifacts
+/.codex-artifacts/

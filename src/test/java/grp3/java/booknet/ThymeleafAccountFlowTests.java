@@ -206,8 +206,9 @@ class ThymeleafAccountFlowTests {
         localUser(true);
         MockHttpSession session = login();
         FormPage profile = formPage("/account/profile", session);
-        assertThat(profile.html()).contains("action=\"/account/profile\"", "name=\"fullName\"", "name=\"phone\"",
-                "name=\"address\"", "name=\"avatarUrl\"").doesNotContain("th:field", "name=\"password\"");
+        assertThat(profile.html()).contains("action=\"/account/profile\"", "enctype=\"multipart/form-data\"",
+                "name=\"fullName\"", "name=\"phone\"", "name=\"address\"", "name=\"avatarFile\"")
+                .doesNotContain("th:field", "name=\"password\"", "name=\"avatarUrl\"");
         MvcResult updated = mvc.perform(post("/account/profile").session(session).param("_csrf", profile.csrf())
                 .param("fullName", "Updated Reader").param("phone", "0912345678").param("address", "HCM"))
                 .andExpect(redirectedUrl("/account/profile")).andReturn();

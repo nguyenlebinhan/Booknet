@@ -29,6 +29,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +51,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestPropertySource(properties = {
+        "payos.client-id=",
+        "payos.api-key=",
+        "payos.checksum-key="
+})
 @Transactional
 class PayOsFallbackTests {
 
@@ -123,14 +129,13 @@ class PayOsFallbackTests {
         String html = mvc.perform(get("/member/fines/{id}/pay", unpaidFine.getId())
                         .with(user(new CustomUserDetails(member))))
                 .andExpect(status().isOk())
-                .andExpect(view().name("member/fines/pay"))
+                .andExpect(view().name("member/fines/confirm"))
                 .andExpect(model().attribute("payosConfigured", false))
                 .andReturn().getResponse().getContentAsString();
 
         assertThat(html)
-                .contains("PayOS Gateway Not Configured")
+                .contains("Online PayOS payment is not configured")
                 .contains("FN-2026-9001")
-                .contains("REF-")
                 .contains("Back to Fines")
                 .doesNotContain("th:text=");
     }

@@ -80,6 +80,19 @@
     </div>
     </section>
     <aside class="account-side" aria-label="Quick access">
+      <section class="account-card" aria-labelledby="membership-card-title">
+        <div class="account-card-brand">BookNet <small>LIBRARY MEMBERSHIP</small></div>
+        <p class="account-card-label">YOUR LIBRARY CARD</p>
+        <h2 id="membership-card-title" th:text="${membership.fullName}">Member name</h2>
+        <p class="account-card-number" th:text="${membership.cardNumber ?: 'Card not issued'}">BN-000000</p>
+        <span class="account-card-status" th:text="${membership.cardStatus}">Pending</span>
+        <div class="account-card-dates">
+          <div><small>ISSUED</small><span th:text="${membership.issued ?: 'Pending activation'}">Pending activation</span></div>
+          <div><small>VALID UNTIL</small><span th:text="${membership.expires ?: '—'}">—</span></div>
+        </div>
+        <p th:if="${membership.cardStatus == 'Pending'}" class="account-membership-help">Visit the library with your identity document. A librarian must verify your identity and activate the card before you can borrow books.</p>
+        <p th:if="${membership.cardStatus == 'Active'}" class="account-membership-help">Your card is active and ready for borrowing, subject to library lending rules.</p>
+      </section>
       <section class="mg-panel account-membership">
         <h2>Help & Support</h2>
         <p>Need assistance with your account or have questions about the library?</p>

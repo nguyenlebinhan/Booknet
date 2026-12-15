@@ -286,6 +286,35 @@ public class MemberLoanServiceImpl implements MemberLoanService {
             }
         }
 
+        // Also include individually returned items from still-active multi-book loans
+        for (Loan loan : activeEntityLoans) {
+            String loanCode = "LM-2026-" + String.format("%04d", loan.getId());
+            String librarian = loan.getReceivedBy() != null ? loan.getReceivedBy().getFullName() : "Desk Librarian";
+            List<LoanItem> items = loanItemRepository.findByLoan_Id(loan.getId());
+            for (LoanItem item : items) {
+                if (item.getStatus() != LoanItemStatus.RETURNED) {
+                    continue;
+                }
+                Book book = item.getCopy().getBook();
+                LocalDateTime itemReturnedAt = item.getReturnedAt() != null ? item.getReturnedAt() : loan.getReturnedAt();
+                String receiptCode = "REC-" + loan.getId() + "-" + (itemReturnedAt != null
+                        ? itemReturnedAt.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+                        : today.format(DateTimeFormatter.BASIC_ISO_DATE));
+                historyItems.add(new MemberLoansView.HistoryItem(
+                        loan.getId(),
+                        loanCode,
+                        receiptCode,
+                        book.getTitle(),
+                        item.getCopy().getBarcode(),
+                        loan.getBorrowedAt() != null ? loan.getBorrowedAt().toLocalDate() : today,
+                        item.getDueDate() != null ? item.getDueDate() : loan.getDueDate(),
+                        loan.getReturnRequestedAt(),
+                        itemReturnedAt,
+                        librarian,
+                        item.getStatus().name()));
+            }
+        }
+
         int booksReadThisYear = (int) historyItems.stream()
                 .filter(h -> h.returnedAt() != null && h.returnedAt().getYear() == today.getYear())
                 .count();

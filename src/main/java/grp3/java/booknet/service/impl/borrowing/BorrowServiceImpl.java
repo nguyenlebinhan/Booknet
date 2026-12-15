@@ -12,6 +12,7 @@ import grp3.java.booknet.entity.user.User;
 import grp3.java.booknet.enums.book.CopyStatus;
 import grp3.java.booknet.enums.book_service.BorrowRequestStatus;
 import grp3.java.booknet.enums.book_service.FineStatus;
+import grp3.java.booknet.enums.book_service.LoanItemStatus;
 import grp3.java.booknet.enums.book_service.LoanStatus;
 import grp3.java.booknet.enums.book_service.ReservationStatus;
 import grp3.java.booknet.enums.user.UserRole;
@@ -22,6 +23,7 @@ import grp3.java.booknet.repository.book_service.BorrowRequestRepository;
 import grp3.java.booknet.repository.book_service.FineRepository;
 import grp3.java.booknet.repository.book_service.LoanRepository;
 import grp3.java.booknet.repository.book_service.FavoriteBookRepository;
+import grp3.java.booknet.repository.book_service.LoanItemRepository;
 import grp3.java.booknet.repository.book_service.ReservationRepository;
 import grp3.java.booknet.repository.user.UserRepository;
 import grp3.java.booknet.entity.book_service.CirculationPolicy;
@@ -61,6 +63,7 @@ public class BorrowServiceImpl implements BorrowService {
     private final BookRepository bookRepository;
     private final BookCopyRepository bookCopyRepository;
     private final LoanRepository loanRepository;
+    private final LoanItemRepository loanItemRepository;
     private final ReservationRepository reservationRepository;
     private final BorrowRequestRepository borrowRequestRepository;
     private final FavoriteBookRepository favoriteBookRepository;
@@ -231,7 +234,13 @@ public class BorrowServiceImpl implements BorrowService {
     }
 
     private int getActiveBorrowCount(Long userId) {
-        long currentLoans = loanRepository.countByMember_IdAndStatusIn(userId, ACTIVE_LOAN_STATUSES);
+        long activeItemCount = loanItemRepository.findByLoan_Member_IdAndStatusIn(
+                userId,
+                List.of(LoanItemStatus.BORROWING, LoanItemStatus.BORROWED, LoanItemStatus.RETURN_REQUESTED)
+        ).size();
+        long currentLoans = activeItemCount > 0
+                ? activeItemCount
+                : loanRepository.countByMember_IdAndStatusIn(userId, ACTIVE_LOAN_STATUSES);
         long activeReservations = reservationRepository.countByMember_IdAndStatusIn(userId, ACTIVE_RESERVATION_STATUSES);
         return (int) (currentLoans + activeReservations);
     }

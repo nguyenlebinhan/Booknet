@@ -1,9 +1,8 @@
 # Context dự án Booknet
 
 > Tài liệu để mention khi giao việc tiếp theo: `@docs/project-context.md`.
-> Cập nhật ngày 07/12/2026 trên nhánh `QuanVH-Librarian-Circulation`, tập trung vào nghiệp vụ lưu thông sách.
-> Đây là ảnh chụp trạng thái dự án, không xác nhận nhánh đã merge vào `main`.
-> Trước mỗi công việc, đọc lại source liên quan và Git diff vì dự án có thể đã thay đổi.
+> Cập nhật ngày 15/12/2026 (đồng bộ sau PR #106, #113, #114 và bản vá hardening `DEF-01` + `GAP-03/05/06/07/08/11`; toàn bộ 319/319 test PASS trên H2 `open-in-view=false`).
+> Đây là ảnh chụp trạng thái dự án; trước mỗi công việc hãy đọc lại source liên quan và Git diff vì dự án có thể đã thay đổi.
 
 ## Circulation desk workflows — 7 December 2026
 

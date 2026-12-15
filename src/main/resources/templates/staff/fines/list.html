@@ -148,11 +148,23 @@
                   <small class="copy-barcode" th:if="${f.loan != null and f.loan.copy != null}" th:text="${'Barcode: ' + f.loan.copy.barcode}">Barcode</small>
                 </td>
 
-                <!-- Overdue -->
+                <!-- Overdue / Reason -->
                 <td>
-                  <span class="overdue-tag" th:text="${(f.overdueDays != null ? f.overdueDays : 1) + ' days'}">3 days</span>
-                  <br>
-                  <small th:text="${'@ ' + #numbers.formatDecimal(f.dailyRate != null ? f.dailyRate : 5000, 1, 'COMMA', 0, 'POINT') + ' ₫'}">@ 5,000 ₫</small>
+                  <th:block th:if="${f.reason != null and f.reason.name() == 'DAMAGED'}">
+                    <span class="overdue-tag">Damaged copy</span>
+                    <br>
+                    <small>Fixed damage fee</small>
+                  </th:block>
+                  <th:block th:if="${f.reason != null and f.reason.name() == 'LOST'}">
+                    <span class="overdue-tag">Lost copy</span>
+                    <br>
+                    <small>Fixed loss fee</small>
+                  </th:block>
+                  <th:block th:if="${f.reason == null or (f.reason.name() != 'DAMAGED' and f.reason.name() != 'LOST')}">
+                    <span class="overdue-tag" th:text="${(f.overdueDays != null ? f.overdueDays : 1) + ' days'}">3 days</span>
+                    <br>
+                    <small th:text="${'@ ' + #numbers.formatDecimal(f.dailyRate != null ? f.dailyRate : 5000, 1, 'COMMA', 0, 'POINT') + ' ₫'}">@ 5,000 ₫</small>
+                  </th:block>
                 </td>
 
                 <!-- Amount -->
@@ -170,7 +182,7 @@
                 <!-- Action -->
                 <td>
                   <!-- UNPAID: Confirm Button -->
-                  <form th:if="${f.status.name() == 'UNPAID'}" method="post" th:action="@{/staff/fines/{id}/collect(id=${f.id})}" onsubmit="return confirm('Confirm cash/QR collection of ' + this.getAttribute('data-amt') + ' for ' + this.getAttribute('data-code') + '?');" th:attr="data-amt=${#numbers.formatDecimal(f.amount, 1, 'COMMA', 0, 'POINT') + ' ₫'},data-code=${f.fineCode}">
+                  <form th:if="${f.status.name() == 'UNPAID'}" method="post" th:action="@{/staff/fines/{id}/collect(id=${f.id})}" onsubmit="return confirm('Confirm cash/QR collection of ' + this.getAttribute('data-amt') + ' for ' + this.getAttribute('data-code') + '?');" th:attr="data-amt=${#numbers.formatDecimal(f.amount, 1, 'COMMA', 0, 'POINT') + ' ₫'},data-code=${f.fineCode != null ? f.fineCode : ('FN-' + f.id)}">
                     <button type="submit" class="btn-collect-desk">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="20 6 9 17 4 12"></polyline>

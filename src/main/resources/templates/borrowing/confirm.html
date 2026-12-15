@@ -103,24 +103,20 @@
                     </div>
                   </div>
 
-                  <!-- Nút bỏ bớt cuốn sách này khỏi danh sách mượn -->
-                  <form th:action="@{/loans/confirm/remove}" method="post">
-                    <!-- Giữ lại tất cả ID hiện tại (dùng name="bookIds" vì controller nhận @RequestParam) -->
-                    <input type="hidden" th:each="id : ${borrowForm.bookIds}"
-                           name="bookIds"
-                           th:value="${id}">
-                    <!-- ID của cuốn sách muốn bỏ -->
-                    <input type="hidden" name="removeBookId" th:value="${book.id}">
-                    <button type="submit" class="btn-remove-book" title="Remove this book from loan request">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="3 6 5 6 21 6"></polyline>
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                        <line x1="10" y1="11" x2="10" y2="17"></line>
-                        <line x1="14" y1="11" x2="14" y2="17"></line>
-                      </svg>
-                      <span>Remove</span>
-                    </button>
-                  </form>
+                  <!-- Nút bỏ bớt cuốn sách này khỏi danh sách mượn (HTML5 form attr tránh nested form) -->
+                  <button type="submit"
+                          th:attr="form=${'remove-book-form-' + book.id}"
+                          formnovalidate
+                          class="btn-remove-book"
+                          title="Remove this book from loan request">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      <line x1="10" y1="11" x2="10" y2="17"></line>
+                      <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                    <span>Remove</span>
+                  </button>
                 </article>
               </div>
             </section>
@@ -237,6 +233,20 @@
           </div>
         </div>
       </form>
+
+      <!-- Form bỏ sách nằm ngoài form chính để đúng chuẩn HTML5 (không nested form) -->
+      <th:block th:if="${view != null and !#lists.isEmpty(view.books)}">
+        <form th:each="book : ${view.books}"
+              th:id="${'remove-book-form-' + book.id}"
+              th:action="@{/loans/confirm/remove}"
+              method="post"
+              style="display: none;">
+          <input type="hidden" th:each="id : ${borrowForm.bookIds}"
+                 name="bookIds"
+                 th:value="${id}">
+          <input type="hidden" name="removeBookId" th:value="${book.id}">
+        </form>
+      </th:block>
 
     </div>
   </main>

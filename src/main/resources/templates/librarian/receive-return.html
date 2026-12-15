@@ -84,7 +84,7 @@
                     <div style="font-size: 12px; margin-top: 4px;">
                       <strong>Card Code:</strong> <span th:text="${patron.memberCode ?: 'N/A'}">MB-001</span> · 
                       <strong>Card Status:</strong> 
-                      <span class="bn-badge" th:classappend="${patron.cardStatus == 'ACTIVE' ? 'bn-badge-success' : 'bn-badge-danger'}" th:text="${patron.cardStatus}">ACTIVE</span>
+                      <span class="bn-badge" th:classappend="${#strings.equalsIgnoreCase(patron.cardStatus, 'ACTIVE') ? 'bn-badge-success' : 'bn-badge-danger'}" th:text="${patron.cardStatus}">ACTIVE</span>
                     </div>
                   </div>
                   <div style="text-align: right;">

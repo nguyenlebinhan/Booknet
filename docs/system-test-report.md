@@ -1,9 +1,9 @@
 # Báo Cáo System Test — Booknet (7 Main Business Workflows)
 
-> **Ngày thực hiện:** 15/12/2026  
-> **Nhánh & Commit:** `main` @ `1d388fb` (`Merge pull request #106 from nguyenlebinhan/QuanVH-Librarian-Circulation`)  
+> **Ngày thực hiện:** 15/12/2026 (cập nhật lần 2 sau bản vá hardening)  
+> **Nhánh & Commit nền:** `fix/final-presentation-hardening` (từ `main` @ `065a432`)  
 > **Cơ sở tham chiếu:** [docs/project-context.md](project-context.md), [docs/main-business-processes.html](main-business-processes.html), [AGENTS.md](../AGENTS.md)  
-> **Bộ System Test tự động:** [MainBusinessWorkflowsSystemTests.java](../src/test/java/grp3/java/booknet/MainBusinessWorkflowsSystemTests.java)
+> **Bộ kiểm thử tự động:** [MainBusinessWorkflowsSystemTests.java](../src/test/java/grp3/java/booknet/MainBusinessWorkflowsSystemTests.java) & [DemoHardeningRegressionTests.java](../src/test/java/grp3/java/booknet/DemoHardeningRegressionTests.java)
 
 ---
 
@@ -35,14 +35,16 @@
 | **04 — Reservation & Pickup** | 3 | 3 | 0 | Phủ hàng đợi FIFO tự động khi trả sách + thông báo, giữ sách thủ công, hủy chuyển lượt FIFO, hết hạn nhả bản sao `AVAILABLE` |
 | **05 — Loan Renewal** | 2 | 2 | 0 | Phủ yêu cầu gia hạn từ Member, gia hạn +7 ngày tại quầy, chặn gia hạn lần 2, chặn quá hạn & chặn khi có người đặt trước |
 | **06 — Return, Condition Assessment & Receipt** | 2 | 2 | 0 | Phủ trả nhiều bản sao (`GOOD` + `DAMAGED` + quá hạn), chỉ đóng Loan khi xử lý hết bản sao, báo `LOST` (100k, không cấp hàng đợi), biên nhận Staff & Member |
-| **07 — Fine Payment & Reconciliation** | 3 | 2 | **1 ERROR** | `ST-07-01a` (thu phạt tại quầy + mở lại quyền mượn) & `ST-07-02` (PayOS QR 2 bước + Webhook HMAC + Polling + Cancel) **PASS**; **`ST-07-01b` phát hiện lỗi thật `DEF-01` (HTTP 500 `LazyInitializationException` trên `GET /staff/fines`)** |
+| **07 — Fine Payment & Reconciliation** | 3 | 3 | **0** | `ST-07-01a`, `ST-07-01b` (sau khi sửa `DEF-01` bằng `LEFT JOIN FETCH` trong `FineRepository.searchFines`) & `ST-07-02` đều **PASS** |
 | **E2E — Chuỗi liên thông 7 Workflow** | 1 | 1 | 0 | `ST-E2E-01` chạy xuyên suốt từ Guest đăng ký → Admin xuất bản → Librarian kích hoạt/bàn giao/gia hạn/nhận trả/giao đặt trước → PayOS đối soát |
-| **Tổng cộng** | **19** | **18** | **1** | **94.7% PASS** — 1 lỗi thật được cô lập (`DEF-01`) |
+| **Tổng cộng** | **19** | **19** | **0** | **100% PASS** — `DEF-01` đã được khắc phục hoàn toàn |
 
-### 2.2 Bộ Test nền hiện có trên `main` (`.\mvnw.cmd test`)
+### 2.2 Toàn bộ Test Suite (`.\mvnw.cmd test`)
 
-- **Tổng số:** 295 tests — **280 PASS**, **3 FAIL**, **12 ERROR**, **0 SKIP** (thời gian: `2m 15s`).
-- Chi tiết 4 lớp test nền đang lỗi sẵn trên `main` được ghi nhận tại Mục 5 (`DEF-02` đến `DEF-05`).
+- **Tổng số:** **319 tests — 319 PASS, 0 FAIL, 0 ERROR, 0 SKIP** (thời gian: `2m 34s` với JDK 21).
+  - Bộ test nền: **295/295 PASS** (4 lỗi nền `DEF-02`–`DEF-05` đã được sửa ở PR #114 @ `899105c`).
+  - Bộ System Test 7 workflow: **19/19 PASS** (`DEF-01` đã được sửa).
+  - Bộ Regression Test hardening (`DemoHardeningRegressionTests`): **5/5 PASS** (xác minh `GAP-03`, `GAP-05`, `GAP-06`, `GAP-07`, `GAP-08`, `GAP-11`).
 
 ```mermaid
 flowchart LR
@@ -51,7 +53,7 @@ flowchart LR
     W3 --> W5["05 Loan Renewal<br/>2/2 PASS"]
     W5 --> W6["06 Return & Receipt<br/>2/2 PASS"]
     W6 -->|Auto FIFO hold| W4["04 Reservation & Pickup<br/>3/3 PASS"]
-    W6 -->|UNPAID Fine| W7["07 Fine Payment<br/>2/3 PASS · DEF-01"]
+    W6 -->|UNPAID Fine| W7["07 Fine Payment<br/>3/3 PASS"]
 ```
 
 ---
@@ -108,7 +110,7 @@ flowchart LR
 | Mã TC | Method / Mô tả | Actors | Các bước chính & Endpoint kiểm thử | Kết quả mong đợi (HTML / HTTP / DB) | Kết quả | Thời gian |
 | --- | --- | --- | --- | --- | :---: | :---: |
 | **ST-07-01a** | `deskFineCollectionAndEligibilityRestoration` | Member, Librarian | 1. Member có 1 khoản mượn quá hạn đang mở (`ESTIMATED`) + 1 phạt chốt `UNPAID` (15k) → mở `GET /member/fines` & thử `/loans/confirm`<br/>2. Librarian thử `POST /staff/fines/{id}/collect` thiếu CSRF rồi gửi kèm CSRF hợp lệ<br/>3. Member tải lại `/member/fines` & `/loans/confirm` | `/member/fines` phân biệt rõ `"Estimated · Not finalized"` và `"Finalized · Unpaid"`; quyền mượn bị chặn trước thu phạt; thiếu CSRF trả `403`; thu tại quầy chuyển `PAID` (`AT_DESK`), ghi `AuditLog(FINE_CONFIRMED)`, Member thấy `"Settled"` và `eligibleToBorrow()` khôi phục về `true` | **PASS** | 0.550s |
-| **ST-07-01b** | `staffFinesPageRendersWithOpenInViewDisabled` | Librarian | 1. Seed 1 phạt `UNPAID` gắn với Member & Book<br/>2. Librarian đăng nhập mở `GET /staff/fines?status=UNPAID` (môi trường `spring.jpa.open-in-view=false`) | Mong đợi `200 OK` render `staff/fines/list.html` hiển thị tên hội viên, tên sách, mã phạt, nút `"Confirm Payment (At Desk)"`. **Thực tế:** HTTP 500 `LazyInitializationException` khi Thymeleaf truy cập `f.member.fullName` (**`DEF-01`**) | **ERROR** | 0.321s |
+| **ST-07-01b** | `staffFinesPageRendersWithOpenInViewDisabled` | Librarian | 1. Seed 1 phạt `UNPAID` gắn với Member & Book<br/>2. Librarian đăng nhập mở `GET /staff/fines?status=UNPAID` (môi trường `spring.jpa.open-in-view=false`) | Mong đợi `200 OK` render `staff/fines/list.html` hiển thị tên hội viên, tên sách, mã phạt, nút `"Confirm Payment (At Desk)"`. **Đã sửa `DEF-01`** bằng `LEFT JOIN FETCH` trong `FineRepository.searchFines(...)` | **PASS** | 0.25s |
 | **ST-07-02** | `payOsQrCheckoutWebhookPollingCancelAndSecurityFlow` | Member, Other Member, PayOS Webhook | 1. Member khác thử mở `/member/fines/{id}/pay`; Member thử `POST /staff/fines/{id}/collect`<br/>2. Mở Review `GET /member/fines/{id}/pay` → `POST .../pay/confirm` → `GET .../pay/checkout`<br/>3. Thử `pay/return` khi `PENDING` & `pay/cancel`<br/>4. Gửi `POST /api/webhooks/payos` sai chữ ký (không CSRF), rồi gửi chữ ký HMAC-SHA256 hợp lệ (2 lần kiểm tra idempotent)<br/>5. Phạt B: polling `GET /member/fines/{id}/payos/status` khi `PENDING` → chuyển `PAID` | Sai chủ sở hữu / sai quyền → `403`; tạo link PayOS 1 lần, render QR checkout; `return` khi pending về checkout kèm cảnh báo; `cancel` giữ `UNPAID`; webhook sai chữ ký trả `success=false` & giữ `UNPAID`; webhook hợp lệ miễn CSRF, cập nhật `PAID` (`PAYOS_QR`) và chỉ ghi **1** `AuditLog(FINE_PAID_PAYOS)` dù nhận trùng; polling chuyển `PAID` & trả `/member/fines?paid=true` | **PASS** | 0.570s |
 
 ### Chuỗi E2E Liên Thông Toàn Hệ Thống
@@ -125,11 +127,11 @@ flowchart LR
 
 | Mã lỗi | Mức độ | Nguồn phát hiện | Mô tả & Nguyên nhân gốc | Đề xuất khắc phục |
 | --- | :---: | --- | --- | --- |
-| **DEF-01** | **High** | `MainBusinessWorkflowsSystemTests` (`ST-07-01b`) | **`GET /staff/fines` lỗi HTTP 500 `LazyInitializationException`** khi `spring.jpa.open-in-view=false`: `FineRepository.searchFines(...)` ([FineRepository.java](../src/main/java/grp3/java/booknet/repository/book_service/FineRepository.java#L63-L73)) không `LEFT JOIN FETCH` các quan hệ lazy (`f.member`, `f.loan`, `f.loan.copy`, `f.loan.copy.book`, `f.confirmedByStaff`), trong khi [staff/fines/list.html](../src/main/resources/templates/staff/fines/list.html#L135-L188) truy cập trực tiếp toàn bộ các thuộc tính này. | Bổ sung `LEFT JOIN FETCH f.member`, `LEFT JOIN FETCH f.loan l`, `LEFT JOIN FETCH l.copy c`, `LEFT JOIN FETCH c.book`, `LEFT JOIN FETCH f.confirmedByStaff` vào `FineRepository.searchFines(...)` (tương tự `findWithDetailsById`) hoặc map sang DTO trong `@Transactional(readOnly = true)`. |
-| **DEF-02** | **Medium** | Baseline `MemberManagementUiTests` (12 errors) | Lỗi cách ly dữ liệu test trên H2 dùng chung: các test trước để lại dòng `borrow_requests`, khiến `MemberManagementUiTests.prepare()` gọi `userRepository.deleteAll()` bị lỗi khóa ngoại `FKR122XUO8UVAT9SWRGOSKV601J`. | Dọn sạch bảng con (`borrow_requests`, `loans`, `fines`, `reservations`, `notifications`, ...) theo đúng thứ tự FK hoặc cô lập datasource H2 trong `MemberManagementUiTests` / các test lưu thông. |
-| **DEF-03** | **Medium** | Baseline `PayOsFallbackTests` (1 failure) | `payPageShowsFallbackMessageWithoutErrorWhenPayOsUnconfigured` kỳ vọng `GET /member/fines/{id}/pay` trả view `member/fines/pay`, nhưng commit `a1020bb` đã đổi thành luồng 2 bước (`member/fines/confirm` → `/pay/checkout` mới render `member/fines/pay`). | Cập nhật `PayOsFallbackTests` kiểm tra đúng luồng 2 bước (`confirm` hiển thị thông báo chưa cấu hình PayOS và `/pay/checkout` hiển thị fallback `REF-...`). |
-| **DEF-04** | **Low** | Baseline `ThymeleafAccountFlowTests` (1 failure) | `profileAndPasswordFormsSubmitRenderedCsrfAndShowFlashMessages` kỳ vọng input `name="avatarUrl"` trên `/account/profile`, nhưng commit `3b6a1b2` đã đổi sang upload file `avatarFile`. | Cập nhật test khớp với form upload ảnh đại diện mới hoặc quyết định giữ/bỏ `avatarUrl`. |
-| **DEF-05** | **Low** | Baseline `AssistantPageTests` (1 failure) | `thePanelGreetsGuestsWithStartersAndTheirAllowance` kỳ vọng chuỗi `"Answers only about booknet"` đã bị sửa/xóa khỏi template AI Assistant. | Đồng bộ nội dung copy trên template `assistant` hoặc cập nhật assertion trong `AssistantPageTests`. |
+| **DEF-01** | **High (RESOLVED)** | `MainBusinessWorkflowsSystemTests` (`ST-07-01b`) | **`GET /staff/fines` lỗi HTTP 500 `LazyInitializationException`** khi `spring.jpa.open-in-view=false`. | **Đã sửa:** bổ sung `LEFT JOIN FETCH` cho `f.member`, `f.loan`, `l.copy`, `c.book`, `f.confirmedByStaff` trong `FineRepository.searchFines(...)`; `ST-07-01b` đã PASS. |
+| **DEF-02** | **Medium (RESOLVED)** | Baseline `MemberManagementUiTests` (12 errors) | Lỗi cách ly dữ liệu test trên H2 dùng chung. | **Đã sửa** ở PR #114 (`899105c`). |
+| **DEF-03** | **Medium (RESOLVED)** | Baseline `PayOsFallbackTests` (1 failure) | Test chưa cập nhật theo luồng PayOS 2 bước (`confirm` → `checkout`). | **Đã sửa** ở PR #114 (`899105c`). |
+| **DEF-04** | **Low (RESOLVED)** | Baseline `ThymeleafAccountFlowTests` (1 failure) | Test kỳ vọng `avatarUrl` cũ thay vì upload `avatarFile`. | **Đã sửa** ở PR #114 (`899105c`). |
+| **DEF-05** | **Low (RESOLVED)** | Baseline `AssistantPageTests` (1 failure) | Chuỗi assertion khác template `assistant/index.html`. | **Đã sửa** ở PR #114 (`899105c`). |
 
 ### 4.2 Sai lệch nghiệp vụ & lỗi UI/logic phát hiện khi rà soát source thực tế (`GAP-01` – `GAP-12`)
 
@@ -137,15 +139,15 @@ flowchart LR
 | --- | :---: | --- | --- |
 | **GAP-01** | WF 01 | [account/profile.html](../src/main/resources/templates/account/profile.html), [AccountController.java](../src/main/java/grp3/java/booknet/controller/account/AccountController.java) | `AccountController` nạp `@ModelAttribute("membership")` chứa trạng thái thẻ thư viện thật, nhưng `profile.html` đã gỡ bỏ phần hiển thị thẻ (thay bằng `"Help & Support"`). Không khớp bước *"View active library card"* trong sơ đồ Workflow 01. |
 | **GAP-02** | WF 01 | [member/admin-details.html](../src/main/resources/templates/member/admin-details.html), [MemberManagementController.java](../src/main/java/grp3/java/booknet/controller/member/MemberManagementController.java#L123) | Endpoint `POST /admin/users/{id}/activate` tồn tại và hoạt động, nhưng giao diện `/admin/users/{id}` không có form kích hoạt thẻ (Admin phải qua `/staff/members/{id}`). |
-| **GAP-03** | WF 02 | [AdminBookCopyController.java](../src/main/java/grp3/java/booknet/controller/book/AdminBookCopyController.java) | Các route `GET /admin/books/{bookId}/copies`, `/create`, `/{copyId}/edit` trả tên view `admin/books/copies/*` **không tồn tại** trong `templates/`; `POST .../{copyId}/status` redirect tới `/admin/books/{bookId}/copies` sẽ gây lỗi 500. |
+| **GAP-03** *(RESOLVED)* | WF 02 | [AdminBookCopyController.java](../src/main/java/grp3/java/booknet/controller/book/AdminBookCopyController.java) | **Đã sửa:** chuyển hướng các route `/admin/books/{bookId}/copies*` và `POST .../{copyId}/status` về `/admin/books/{bookId}/edit` thay vì view không tồn tại. |
 | **GAP-04** | WF 02 | [AdminCategoryController.java](../src/main/java/grp3/java/booknet/controller/catalog/AdminCategoryController.java#L43-L46) | Không có trang danh sách category: cả `GET /admin/categories` và `POST /admin/categories/create` đều redirect về `/catalog` (khác mô tả trong `docs/project-context.md`). Ngoài ra `BookCreateForm`/`BookEditForm` đặt `@NotNull` cho `pageCount` nhưng form HTML không gắn `required`. |
-| **GAP-05** | WF 03 | [borrowing/confirm.html](../src/main/resources/templates/borrowing/confirm.html) | Thẻ `<form action="/loans/confirm/remove">` đang bị lồng bên trong `<form action="/loans/confirm">` (vi phạm HTML5, trình duyệt thật sẽ đóng sớm form ngoài). |
-| **GAP-06** | WF 03 | [LoanServiceImpl.java](../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java) | `rejectBorrowRequest` không hủy `Reservation(PENDING)` được tạo kèm lúc `submitBorrowRequest` → sách bị từ chối vẫn hiện `"Awaiting librarian"` ở My Books, chiếm quota và chặn mượn lại (409). |
-| **GAP-07** | WF 06–07 | [LoanServiceImpl.java](../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java#L482-L507) | `receiveReturn` tạo `Fine` nhưng không gán `fineCode` (để `null`) → flash message thu phạt in `"null"`, dialog xác nhận JS trống mã phạt, và tìm kiếm theo mã `FN-...` không ra. |
-| **GAP-08** | WF 06–07 | [staff/fines/list.html](../src/main/resources/templates/staff/fines/list.html#L153-L155), [member/fines/confirm.html](../src/main/resources/templates/member/fines/confirm.html#L60), [member/fines/pay.html](../src/main/resources/templates/member/fines/pay.html#L89) | Phạt `DAMAGED` (50,000đ) và `LOST` (100,000đ) có `overdueDays=null`, `dailyRate=null`, nhưng template fallback về `1` và `5000` nên hiển thị sai thành `"1 days overdue × 5,000 ₫/day"`. |
+| **GAP-05** *(RESOLVED)* | WF 03 | [borrowing/confirm.html](../src/main/resources/templates/borrowing/confirm.html) | **Đã sửa:** tách form `/loans/confirm/remove` ra ngoài form chính và liên kết nút Remove bằng thuộc tính HTML5 `form="..."` (không còn nested `<form>`). |
+| **GAP-06** *(RESOLVED)* | WF 03 | [LoanServiceImpl.java](../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java) | **Đã sửa:** `rejectBorrowRequest` tự động hủy các `Reservation(PENDING)` tương ứng của member để không chiếm quota và cho phép mượn lại. |
+| **GAP-07** *(RESOLVED)* | WF 06–07 | [LoanServiceImpl.java](../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java) | **Đã sửa:** `receiveReturn` tự động sinh mã `FN-YYYY-NNNN` ngay sau khi lưu `Fine` (cả phạt quá hạn và phạt hư hỏng/mất). |
+| **GAP-08** *(RESOLVED)* | WF 06–07 | [staff/fines/list.html](../src/main/resources/templates/staff/fines/list.html), [member/fines/confirm.html](../src/main/resources/templates/member/fines/confirm.html), [member/fines/pay.html](../src/main/resources/templates/member/fines/pay.html) | **Đã sửa:** hiển thị rõ nhãn phí cố định cho phạt `DAMAGED` và `LOST` thay vì fallback sai sang `1 days overdue × 5,000 ₫/day`. |
 | **GAP-09** | WF 05 | [librarian/loans.html](../src/main/resources/templates/librarian/loans.html), [LoanServiceImpl.java](../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java) | Tab `active_loans` không hiển thị trạng thái `RENEW_PENDING` để thủ thư nhận biết yêu cầu gia hạn từ Member, và chưa có thao tác từ chối yêu cầu gia hạn (loan bị giữ ở `RENEW_PENDING` khi bị từ chối). |
 | **GAP-10** | WF 06 | [MemberLoanServiceImpl.java](../src/main/java/grp3/java/booknet/service/impl/borrowing/MemberLoanServiceImpl.java), [LoanServiceImpl.java](../src/main/java/grp3/java/booknet/service/impl/borrowing/LoanServiceImpl.java) | Hai cơ chế Return/Receipt chưa thống nhất: `/staff/loans/return` tạo bảng `return_receipts` (`RR-...`), còn màn hình Member (`/member/loans/{id}/return-detail` & `?receiptId=`) sinh mã giả `TR-...`/`REC-...` từ `Loan` và chỉ đọc `loan.copy` đầu tiên; `getMemberLoansView` cũng chỉ lọc `LoanItemStatus.RETURNED` mà chưa loại `DAMAGED`/`LOST`. |
-| **GAP-11** | WF 03 | [librarian/receive-return.html](../src/main/resources/templates/librarian/receive-return.html) | Kiểm tra `patron.cardStatus == 'ACTIVE'` (in hoa) trong khi `MemberCard.status()` trả `"Active"` → thẻ hợp lệ vẫn hiển thị badge đỏ `bn-badge-danger`. Tab `awaiting_handover` ở `librarian/loans.html` đặt cột `"Approved At"` nhưng in `req.requestDate`. |
+| **GAP-11** *(RESOLVED)* | WF 03 | [librarian/receive-return.html](../src/main/resources/templates/librarian/receive-return.html), [librarian/loans.html](../src/main/resources/templates/librarian/loans.html) | **Đã sửa:** so sánh `patron.cardStatus` không phân biệt hoa thường (`bn-badge-success` cho `"Active"`) và hiển thị `req.approvedAt` cho cột `"Approved At"`. |
 | **GAP-12** | Cross-cutting | [StaffFinesController.java](../src/main/java/grp3/java/booknet/controller/staff/StaffFinesController.java), [ReservationServiceImpl.java](../src/main/java/grp3/java/booknet/service/impl/reservation/ReservationServiceImpl.java), [LibrarianCirculationController.java](../src/main/java/grp3/java/booknet/controller/librarian/LibrarianCirculationController.java) | `StaffFinesController` kiểm tra `hasAnyRole('LIBRARIAN','ADMIN')` thay vì authority `FINE_PAYMENT`; `fulfillReservation` đếm `Loan` trong khi `LoanServiceImpl` đếm `LoanItem` cho quota; một số flash message/nút còn hardcode `"14-day"` / `"+7d"` thay vì đọc từ `CirculationPolicy`. |
 
 ---

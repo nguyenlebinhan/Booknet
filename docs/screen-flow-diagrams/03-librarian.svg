@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1164" height="781" viewBox="0 0 1164 781" role="img" aria-labelledby="heading">
+  <title id="heading">1.4.1 Screens Flow — Librarian</title>
+  <style>
+    text { font-family: Arial, sans-serif; fill: black; stroke: none; text-anchor: middle }
+    .heading { font-size: 23px; font-weight: bold; text-anchor: start }
+    .screen-label { font-size: 17px }
+    .edge-label { font-size: 14px; paint-order: stroke; stroke: white; stroke-width: 4px }
+    .note { font-size: 14px; text-anchor: start }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 11 10" refX="10" refY="5" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L11 5 L0 10 L3 5 Z" fill="black"/></marker></defs>
+  <rect width="1164" height="781" fill="white"/>
+  <text x="22" y="31" class="heading">1.4.1 Screens Flow — Librarian</text>
+  <g fill="none" stroke="black" stroke-width="1.55">
+    <path d="M 198.5 345 L 230 345"/>
+    <path d="M 230 94 L 230 697"/>
+    <path d="M 230 94 L 268 94" marker-end="url(#arrow)"/>
+    <path d="M 230 159 L 268 159" marker-end="url(#arrow)"/>
+    <path d="M 230 225 L 268 225" marker-end="url(#arrow)"/>
+    <path d="M 230 345 L 268 345" marker-end="url(#arrow)"/>
+    <path d="M 230 411 L 268 411" marker-end="url(#arrow)"/>
+    <path d="M 230 477 L 268 477" marker-end="url(#arrow)"/>
+    <path d="M 230 543 L 268 543" marker-end="url(#arrow)"/>
+    <path d="M 230 615 L 268 615" marker-end="url(#arrow)"/>
+    <path d="M 230 697 L 268 697" marker-end="url(#arrow)"/>
+    <path d="M 434 225 L 469 225"/>
+    <path d="M 469 182 L 469 267"/>
+    <path d="M 469 182 L 511 182" marker-end="url(#arrow)"/>
+    <path d="M 469 267 L 511 267" marker-end="url(#arrow)"/>
+    <path d="M 677 182 L 739 182" marker-end="url(#arrow)"/>
+    <path d="M 905 182 L 980 182" marker-end="url(#arrow)"/>
+    <path d="M 677 267 L 739 267" marker-end="url(#arrow)"/>
+    <path d="M 434 345 L 511 345" marker-end="url(#arrow)"/>
+    <path d="M 677 345 L 739 345" marker-end="url(#arrow)"/>
+    <path d="M 434 477 L 511 477" marker-end="url(#arrow)"/>
+    <path d="M 434 615 L 511 615" marker-end="url(#arrow)"/>
+    <path d="M 677 615 L 739 615" marker-end="url(#arrow)"/>
+    <path d="M 905 615 L 980 615" marker-end="url(#arrow)"/>
+    <path d="M 434 615 L 473 615 L 473 549 L 511 549" marker-end="url(#arrow)"/>
+    <path d="M 434 615 L 473 615 L 473 582 L 822 582 L 822 590.5" marker-end="url(#arrow)"/>
+    <path d="M 434 697 L 473 697"/>
+    <path d="M 473 671 L 473 730"/>
+    <path d="M 473 671 L 511 671" marker-end="url(#arrow)"/>
+    <path d="M 473 730 L 511 730" marker-end="url(#arrow)"/>
+  </g>
+  <g fill="white" stroke="black" stroke-width="1.55">
+    <g><title>Member Directory (Staff landing page)</title><rect x="17.5" y="320.5" width="181" height="49"/><text x="108" y="341.5" class="screen-label">Member Directory</text><text x="108" y="360.5" class="screen-label">(Staff landing page)</text></g>
+    <g><title>Member Details</title><rect x="268" y="69.5" width="166" height="49"/><text x="351" y="100" class="screen-label">Member Details</text></g>
+    <g><title>Staff Dashboard</title><rect x="268" y="134.5" width="166" height="49"/><text x="351" y="165" class="screen-label">Staff Dashboard</text></g>
+    <g><title>Loans Desk</title><rect x="268" y="200.5" width="166" height="49"/><text x="351" y="231" class="screen-label">Loans Desk</text></g>
+    <g><title>Awaiting Handover (Loans Desk tab)</title><rect x="511" y="157.5" width="166" height="49"/><text x="594" y="178.5" class="screen-label">Awaiting Handover</text><text x="594" y="197.5" class="screen-label">(Loans Desk tab)</text></g>
+    <g><title>Check-out Form</title><rect x="739" y="157.5" width="166" height="49"/><text x="822" y="188" class="screen-label">Check-out Form</text></g>
+    <g><title>Active Loans (Loans Desk tab)</title><rect x="980" y="157.5" width="166" height="49"/><text x="1063" y="178.5" class="screen-label">Active Loans</text><text x="1063" y="197.5" class="screen-label">(Loans Desk tab)</text></g>
+    <g><title>Receive Return</title><rect x="511" y="242.5" width="166" height="49"/><text x="594" y="273" class="screen-label">Receive Return</text></g>
+    <g><title>Return Receipt</title><rect x="739" y="242.5" width="166" height="49"/><text x="822" y="273" class="screen-label">Return Receipt</text></g>
+    <g><title>Reservations Desk</title><rect x="268" y="320.5" width="166" height="49"/><text x="351" y="351" class="screen-label">Reservations Desk</text></g>
+    <g><title>Ready Holds (Reservations tab)</title><rect x="511" y="320.5" width="166" height="49"/><text x="594" y="341.5" class="screen-label">Ready Holds</text><text x="594" y="360.5" class="screen-label">(Reservations tab)</text></g>
+    <g><title>Reservation History</title><rect x="739" y="320.5" width="166" height="49"/><text x="822" y="351" class="screen-label">Reservation History</text></g>
+    <g><title>Staff Fine Statements</title><rect x="268" y="386.5" width="166" height="49"/><text x="351" y="407.5" class="screen-label">Staff Fine</text><text x="351" y="426.5" class="screen-label">Statements</text></g>
+    <g><title>Service Email Composer</title><rect x="268" y="452.5" width="166" height="49"/><text x="351" y="473.5" class="screen-label">Service Email</text><text x="351" y="492.5" class="screen-label">Composer</text></g>
+    <g><title>Review Email (Composer step)</title><rect x="511" y="452.5" width="166" height="49"/><text x="594" y="473.5" class="screen-label">Review Email</text><text x="594" y="492.5" class="screen-label">(Composer step)</text></g>
+    <g><title>Circulation Reports</title><rect x="268" y="518.5" width="166" height="49"/><text x="351" y="549" class="screen-label">Circulation Reports</text></g>
+    <g><title>Staff Book Catalog</title><rect x="268" y="590.5" width="166" height="49"/><text x="351" y="621" class="screen-label">Staff Book Catalog</text></g>
+    <g><title>Add Book</title><rect x="511" y="590.5" width="166" height="49"/><text x="594" y="621" class="screen-label">Add Book</text></g>
+    <g><title>Edit Book (Metadata &amp; Copies)</title><rect x="739" y="590.5" width="166" height="49"/><text x="822" y="611.5" class="screen-label">Edit Book</text><text x="822" y="630.5" class="screen-label">(Metadata &amp; Copies)</text></g>
+    <g><title>Confirm Book Deletion</title><rect x="980" y="590.5" width="166" height="49"/><text x="1063" y="611.5" class="screen-label">Confirm Book</text><text x="1063" y="630.5" class="screen-label">Deletion</text></g>
+    <g><title>Add Category</title><rect x="511" y="524.5" width="166" height="49"/><text x="594" y="555" class="screen-label">Add Category</text></g>
+    <g><title>Author Directory</title><rect x="268" y="672.5" width="166" height="49"/><text x="351" y="703" class="screen-label">Author Directory</text></g>
+    <g><title>Add Author</title><rect x="511" y="646.5" width="166" height="49"/><text x="594" y="677" class="screen-label">Add Author</text></g>
+    <g><title>Author Details</title><rect x="511" y="705.5" width="166" height="49"/><text x="594" y="736" class="screen-label">Author Details</text></g>
+  </g>
+  <text x="941" y="172" class="edge-label">Confirm</text>
+  <text x="708" y="257" class="edge-label">Check in</text>
+  <text x="473" y="335" class="edge-label">Hold copy</text>
+  <text x="708" y="335" class="edge-label">Pickup</text>
+  <text x="473" y="467" class="edge-label">Review</text>
+  <text x="707" y="605" class="edge-label">Save</text>
+  <text x="942" y="605" class="edge-label">Delete</text>
+  <text x="753" y="573" class="edge-label">Edit existing title</text>
+  <text x="23" y="768" class="note">The staff sidebar opens each module. Loans Desk handles approval, rejection and renewal in its existing tabs.</text>
+</svg>

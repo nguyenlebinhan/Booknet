@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1010" height="1007" viewBox="0 0 1010 1007" role="img" aria-labelledby="heading">
+  <title id="heading">1.3.2.2 UCs for Member</title>
+  <style>
+    text { font-family: Arial, sans-serif; fill: #000; text-anchor: middle; stroke: none }
+    .section { font-size: 21px; font-weight: bold; text-anchor: start }
+    .system, .actor-label { font-size: 18px }
+    .use-case { font-size: 16.5px }
+    .relation { font-size: 14px; paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linejoin: round }
+    .dependency { stroke-dasharray: 5 4 }
+  </style>
+  <defs>
+    <marker id="filled" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M 0 0 L 12 6 L 0 12 z" fill="black"/></marker>
+    <marker id="hollow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M 1 1 L 13 7 L 1 13 z" fill="white" stroke="black" stroke-width="1.5"/></marker>
+  </defs>
+  <rect width="1010" height="1007" fill="white"/>
+  <text x="13" y="27" class="section">1.3.2.2 UCs for Member</text>
+  <g stroke="black" stroke-width="1.55">
+    <rect x="126" y="47" width="751" height="948" fill="none"/>
+    <text x="501.5" y="68" class="system">Booknet</text>
+    <line x1="100" y1="558" x2="161" y2="105" />
+    <line x1="100" y1="558" x2="161" y2="170" />
+    <line x1="100" y1="558" x2="161" y2="235" />
+    <line x1="100" y1="558" x2="161" y2="300" />
+    <line x1="100" y1="558" x2="161" y2="365" />
+    <line x1="100" y1="558" x2="161" y2="430" />
+    <line x1="100" y1="558" x2="161" y2="495" />
+    <line x1="100" y1="558" x2="161" y2="560" />
+    <line x1="100" y1="558" x2="161" y2="625" />
+    <line x1="100" y1="558" x2="161" y2="690" />
+    <line x1="100" y1="558" x2="161" y2="755" />
+    <line x1="100" y1="558" x2="161" y2="820" />
+    <line x1="100" y1="558" x2="161" y2="885" />
+    <line x1="100" y1="558" x2="161" y2="950" />
+    <line x1="923" y1="785.5" x2="849" y2="787.5" />
+    <line x1="571" y1="170" x2="439" y2="170" class="dependency" marker-end="url(#filled)"/>
+    <line x1="580.6543220997253" y1="342.75301105307057" x2="429.3456779002747" y2="354.74698894692943" class="dependency" marker-end="url(#filled)"/>
+    <line x1="580.6543220997253" y1="387.24698894692943" x2="429.3456779002747" y2="375.25301105307057" class="dependency" marker-end="url(#filled)"/>
+    <line x1="600.771120853546" y1="512.3167735232183" x2="409.22887914645395" y2="542.6832264767817" class="dependency" marker-end="url(#filled)"/>
+    <line x1="571" y1="560" x2="439" y2="560" class="dependency" marker-end="url(#filled)"/>
+    <line x1="600.771120853546" y1="607.6832264767817" x2="409.22887914645395" y2="577.3167735232183" class="dependency" marker-end="url(#filled)"/>
+    <line x1="429.3456779002747" y1="744.7469889469295" x2="580.6543220997253" y2="732.7530110530705" class="dependency" marker-end="url(#filled)"/>
+    <line x1="429.3456779002747" y1="765.2530110530705" x2="580.6543220997253" y2="777.2469889469295" class="dependency" marker-end="url(#filled)"/>
+    <g><title>View Public Portal (including top-rated books)</title><ellipse cx="300" cy="105" rx="139" ry="28" fill="white"/><text x="300" y="102" class="use-case">View Public Portal</text><text x="300" y="122" class="use-case">(including top-rated books)</text></g>
+    <g><title>Search, Filter &amp; Sort Library Catalog</title><ellipse cx="300" cy="170" rx="139" ry="28" fill="white"/><text x="300" y="167" class="use-case">Search, Filter &amp; Sort</text><text x="300" y="187" class="use-case">Library Catalog</text></g>
+    <g><title>Consult AI Book Assistant</title><ellipse cx="300" cy="235" rx="139" ry="28" fill="white"/><text x="300" y="241" class="use-case">Consult AI Book Assistant</text></g>
+    <g><title>Send Contact Inquiry</title><ellipse cx="300" cy="300" rx="139" ry="28" fill="white"/><text x="300" y="306" class="use-case">Send Contact Inquiry</text></g>
+    <g><title>View / Update Personal Profile</title><ellipse cx="300" cy="365" rx="139" ry="28" fill="white"/><text x="300" y="362" class="use-case">View / Update</text><text x="300" y="382" class="use-case">Personal Profile</text></g>
+    <g><title>Link Google Account</title><ellipse cx="300" cy="430" rx="139" ry="28" fill="white"/><text x="300" y="436" class="use-case">Link Google Account</text></g>
+    <g><title>Submit Borrow Request</title><ellipse cx="300" cy="495" rx="139" ry="28" fill="white"/><text x="300" y="501" class="use-case">Submit Borrow Request</text></g>
+    <g><title>Track Borrowed Books</title><ellipse cx="300" cy="560" rx="139" ry="28" fill="white"/><text x="300" y="566" class="use-case">Track Borrowed Books</text></g>
+    <g><title>Reserve a Book &amp; Manage Own Reservations</title><ellipse cx="300" cy="625" rx="139" ry="28" fill="white"/><text x="300" y="622" class="use-case">Reserve a Book &amp;</text><text x="300" y="642" class="use-case">Manage Own Reservations</text></g>
+    <g><title>Manage Notifications</title><ellipse cx="300" cy="690" rx="139" ry="28" fill="white"/><text x="300" y="696" class="use-case">Manage Notifications</text></g>
+    <g><title>Pay Overdue Fine via PayOS QR</title><ellipse cx="300" cy="755" rx="139" ry="28" fill="white"/><text x="300" y="752" class="use-case">Pay Overdue Fine</text><text x="300" y="772" class="use-case">via PayOS QR</text></g>
+    <g><title>Rate / Review a Book</title><ellipse cx="300" cy="820" rx="139" ry="28" fill="white"/><text x="300" y="826" class="use-case">Rate / Review a Book</text></g>
+    <g><title>Manage Favorite Books</title><ellipse cx="300" cy="885" rx="139" ry="28" fill="white"/><text x="300" y="891" class="use-case">Manage Favorite Books</text></g>
+    <g><title>Log Out</title><ellipse cx="300" cy="950" rx="139" ry="28" fill="white"/><text x="300" y="956" class="use-case">Log Out</text></g>
+    <g><title>View Book Details &amp; Shelf Location</title><ellipse cx="710" cy="170" rx="139" ry="28" fill="white"/><text x="710" y="167" class="use-case">View Book Details &amp;</text><text x="710" y="187" class="use-case">Shelf Location</text></g>
+    <g><title>Change Account Password</title><ellipse cx="710" cy="332.5" rx="139" ry="28" fill="white"/><text x="710" y="338.5" class="use-case">Change Account Password</text></g>
+    <g><title>Set Local Password</title><ellipse cx="710" cy="397.5" rx="139" ry="28" fill="white"/><text x="710" y="403.5" class="use-case">Set Local Password</text></g>
+    <g><title>Notify Book Return</title><ellipse cx="710" cy="495" rx="139" ry="28" fill="white"/><text x="710" y="501" class="use-case">Notify Book Return</text></g>
+    <g><title>Request Loan Extension</title><ellipse cx="710" cy="560" rx="139" ry="28" fill="white"/><text x="710" y="566" class="use-case">Request Loan Extension</text></g>
+    <g><title>View Return Receipt</title><ellipse cx="710" cy="625" rx="139" ry="28" fill="white"/><text x="710" y="631" class="use-case">View Return Receipt</text></g>
+    <g><title>Review &amp; Confirm Payment Details</title><ellipse cx="710" cy="722.5" rx="139" ry="28" fill="white"/><text x="710" y="719.5" class="use-case">Review &amp; Confirm</text><text x="710" y="739.5" class="use-case">Payment Details</text></g>
+    <g><title>Verify Payment Status</title><ellipse cx="710" cy="787.5" rx="139" ry="28" fill="white"/><text x="710" y="793.5" class="use-case">Verify Payment Status</text></g>
+    <text x="505" y="162" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <text x="505" y="340.75" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <text x="505" y="373.25" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <text x="505" y="519.5" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <text x="505" y="552" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <text x="505" y="584.5" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <text x="505" y="730.75" class="relation">&lt;&lt;include&gt;&gt;</text>
+    <text x="505" y="763.25" class="relation">&lt;&lt;include&gt;&gt;</text>
+    <g><circle cx="63" cy="536" r="11" fill="white"/><path d="M 63 547 v 35 m -22 -24 h 59 M 43 609 L 63 582 L 83 609" fill="none" /><text x="63" y="635" class="actor-label">Member</text></g><g><circle cx="945" cy="763.5" r="11" fill="white"/><path d="M 945 774.5 v 35 m -22 -24 h 44 M 925 836.5 L 945 809.5 L 965 836.5" fill="none" /><text x="945" y="862.5" class="actor-label">PayOS</text></g>
+  </g>
+</svg>

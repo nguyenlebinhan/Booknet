@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1306" height="1187" viewBox="0 0 1306 1187" role="img" aria-labelledby="heading">
+  <title id="heading">1.4.1 Screens Flow — Booknet</title>
+  <style>
+    text { font-family: Arial, sans-serif; fill: black; stroke: none; text-anchor: middle }
+    .heading { font-size: 23px; font-weight: bold; text-anchor: start }
+    .screen-label { font-size: 17px }
+    .edge-label { font-size: 14px; paint-order: stroke; stroke: white; stroke-width: 4px }
+    .note { font-size: 14px; text-anchor: start }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 11 10" refX="10" refY="5" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L11 5 L0 10 L3 5 Z" fill="black"/></marker></defs>
+  <rect width="1306" height="1187" fill="white"/>
+  <text x="22" y="31" class="heading">1.4.1 Screens Flow — Booknet</text>
+  <g fill="none" stroke="black" stroke-width="1.55">
+    <path d="M 179 95 L 267 95" marker-end="url(#arrow)"/>
+    <path d="M 105 119.5 L 105 157.5" marker-end="url(#arrow)"/>
+    <path d="M 105 206.5 L 105 216.5" marker-end="url(#arrow)"/>
+    <path d="M 31 95 L 16 95 L 16 315 L 31 315" marker-end="url(#arrow)"/>
+    <path d="M 31 95 L 16 95 L 16 373 L 31 373" marker-end="url(#arrow)"/>
+    <path d="M 31 95 L 16 95 L 16 431 L 31 431" marker-end="url(#arrow)"/>
+    <path d="M 433 95 L 454 95"/>
+    <path d="M 454 65 L 454 125"/>
+    <path d="M 454 65 L 484 65" marker-end="url(#arrow)"/>
+    <path d="M 454 125 L 492 125" marker-end="url(#arrow)"/>
+    <path d="M 658 125 L 723 125" marker-end="url(#arrow)"/>
+    <path d="M 350 119.5 L 350 151 L 201 151 L 201 324 L 267 324" marker-end="url(#arrow)"/>
+    <path d="M 350 119.5 L 350 151 L 201 151 L 201 720 L 267 720" marker-end="url(#arrow)"/>
+    <path d="M 350 119.5 L 350 151 L 201 151 L 201 1047 L 267 1047" marker-end="url(#arrow)"/>
+    <path d="M 433 324 L 458 324"/>
+    <path d="M 458 194 L 458 561"/>
+    <path d="M 458 194 L 492 194" marker-end="url(#arrow)"/>
+    <path d="M 458 258 L 492 258" marker-end="url(#arrow)"/>
+    <path d="M 458 322 L 472 322" marker-end="url(#arrow)"/>
+    <path d="M 458 407 L 492 407" marker-end="url(#arrow)"/>
+    <path d="M 458 504 L 492 504" marker-end="url(#arrow)"/>
+    <path d="M 458 561 L 492 561" marker-end="url(#arrow)"/>
+    <path d="M 658 194 L 723 194" marker-end="url(#arrow)"/>
+    <path d="M 889 194 L 959.5 194" marker-end="url(#arrow)"/>
+    <path d="M 1112.5 194 L 1162.5 194" marker-end="url(#arrow)"/>
+    <path d="M 806 218.5 L 806 226 L 575 226 L 575 233.5" marker-end="url(#arrow)"/>
+    <path d="M 678 322 L 697 322"/>
+    <path d="M 697 298 L 697 350"/>
+    <path d="M 697 298 L 723 298" marker-end="url(#arrow)"/>
+    <path d="M 697 350 L 723 350" marker-end="url(#arrow)"/>
+    <path d="M 658 407 L 723 407" marker-end="url(#arrow)"/>
+    <path d="M 889 407 L 953 407" marker-end="url(#arrow)"/>
+    <path d="M 1119 407 L 1135.5 407" marker-end="url(#arrow)"/>
+    <path d="M 1211 431.5 L 1211 451 L 575 451 L 575 431.5" marker-end="url(#arrow)"/>
+    <path d="M 658 504 L 723 504" marker-end="url(#arrow)"/>
+    <path d="M 350 744.5 L 350 766.5" marker-end="url(#arrow)"/>
+    <path d="M 433 720 L 458 720"/>
+    <path d="M 458 635 L 458 908"/>
+    <path d="M 458 635 L 492 635" marker-end="url(#arrow)"/>
+    <path d="M 458 704 L 492 704" marker-end="url(#arrow)"/>
+    <path d="M 458 758 L 484.5 758" marker-end="url(#arrow)"/>
+    <path d="M 458 851 L 492 851" marker-end="url(#arrow)"/>
+    <path d="M 458 908 L 492 908" marker-end="url(#arrow)"/>
+    <path d="M 658 635 L 693 635"/>
+    <path d="M 693 611 L 693 665"/>
+    <path d="M 693 611 L 723 611" marker-end="url(#arrow)"/>
+    <path d="M 693 665 L 723 665" marker-end="url(#arrow)"/>
+    <path d="M 889 611 L 963.5 611" marker-end="url(#arrow)"/>
+    <path d="M 1108.5 611 L 1151.5 611" marker-end="url(#arrow)"/>
+    <path d="M 889 665 L 953 665" marker-end="url(#arrow)"/>
+    <path d="M 658 704 L 692 704 L 692 722 L 723 722" marker-end="url(#arrow)"/>
+    <path d="M 889 722 L 953 722" marker-end="url(#arrow)"/>
+    <path d="M 658 908 L 723 908" marker-end="url(#arrow)"/>
+    <path d="M 575 883.5 L 575 878 L 1036 878 L 1036 883.5" marker-end="url(#arrow)"/>
+    <path d="M 889 908 L 953 908" marker-end="url(#arrow)"/>
+    <path d="M 1119 908 L 1151.5 908" marker-end="url(#arrow)"/>
+    <path d="M 889 816 L 923 816 L 923 834 L 953 834" marker-end="url(#arrow)"/>
+    <path d="M 1119 778 L 1151.5 778" marker-end="url(#arrow)"/>
+    <path d="M 433 1047 L 458 1047"/>
+    <path d="M 458 984 L 458 1122"/>
+    <path d="M 458 984 L 492 984" marker-end="url(#arrow)"/>
+    <path d="M 458 1047 L 492 1047" marker-end="url(#arrow)"/>
+    <path d="M 458 1122 L 492 1122" marker-end="url(#arrow)"/>
+    <path d="M 658 984 L 717 984" marker-end="url(#arrow)"/>
+    <path d="M 895 984 L 954.5 984" marker-end="url(#arrow)"/>
+    <path d="M 575 1008.5 L 575 1015 L 1060 1015 L 1060 1008.5" marker-end="url(#arrow)"/>
+    <path d="M 458 816 L 723 816" marker-end="url(#arrow)"/>
+    <path d="M 458 787 L 919 787 L 919 778 L 953 778" marker-end="url(#arrow)"/>
+    <path d="M 458 1090 L 806 1090 L 806 1071.5" marker-end="url(#arrow)"/>
+    <path d="M 806 1090 L 1040 1090 L 1040 1071.5" marker-end="url(#arrow)"/>
+  </g>
+  <g fill="white" stroke="black" stroke-width="1.55">
+    <g><title>Home Page</title><rect x="31" y="70.5" width="148" height="49"/><text x="105" y="101" class="screen-label">Home Page</text></g>
+    <g><title>Sign In (Email or Google)</title><rect x="267" y="70.5" width="166" height="49"/><text x="350" y="91.5" class="screen-label">Sign In</text><text x="350" y="110.5" class="screen-label">(Email or Google)</text></g>
+    <g><title>Member Registration</title><rect x="484" y="40.5" width="182" height="49"/><text x="575" y="71" class="screen-label">Member Registration</text></g>
+    <g><title>Forgot Password</title><rect x="492" y="100.5" width="166" height="49"/><text x="575" y="131" class="screen-label">Forgot Password</text></g>
+    <g><title>Reset Password</title><rect x="723" y="100.5" width="166" height="49"/><text x="806" y="131" class="screen-label">Reset Password</text></g>
+    <g><title>Public Catalog</title><rect x="31" y="157.5" width="148" height="49"/><text x="105" y="188" class="screen-label">Public Catalog</text></g>
+    <g><title>Book Details</title><rect x="31" y="216.5" width="148" height="49"/><text x="105" y="247" class="screen-label">Book Details</text></g>
+    <g><title>About the Library</title><rect x="31" y="290.5" width="148" height="49"/><text x="105" y="321" class="screen-label">About the Library</text></g>
+    <g><title>Contact</title><rect x="31" y="348.5" width="148" height="49"/><text x="105" y="379" class="screen-label">Contact</text></g>
+    <g><title>AI Assistant</title><rect x="31" y="406.5" width="148" height="49"/><text x="105" y="437" class="screen-label">AI Assistant</text></g>
+    <g><title>Member Home</title><rect x="267" y="299.5" width="166" height="49"/><text x="350" y="330" class="screen-label">Member Home</text></g>
+    <g><title>Book Catalog</title><rect x="492" y="169.5" width="166" height="49"/><text x="575" y="200" class="screen-label">Book Catalog</text></g>
+    <g><title>Book Details</title><rect x="723" y="169.5" width="166" height="49"/><text x="806" y="200" class="screen-label">Book Details</text></g>
+    <g><title>Confirm Borrow Request</title><rect x="959.5" y="169.5" width="153" height="49"/><text x="1036" y="190.5" class="screen-label">Confirm Borrow</text><text x="1036" y="209.5" class="screen-label">Request</text></g>
+    <g><title>My Books</title><rect x="1162.5" y="169.5" width="119" height="49"/><text x="1222" y="200" class="screen-label">My Books</text></g>
+    <g><title>My Reservations</title><rect x="492" y="233.5" width="166" height="49"/><text x="575" y="264" class="screen-label">My Reservations</text></g>
+    <g><title>My Books Loans, Favorites, History</title><rect x="472" y="297.5" width="206" height="49"/><text x="575" y="318.5" class="screen-label">My Books</text><text x="575" y="337.5" class="screen-label">Loans, Favorites, History</text></g>
+    <g><title>Return Details</title><rect x="723" y="277.5" width="166" height="41"/><text x="806" y="304" class="screen-label">Return Details</text></g>
+    <g><title>Return Receipt</title><rect x="723" y="329.5" width="166" height="41"/><text x="806" y="356" class="screen-label">Return Receipt</text></g>
+    <g><title>Overdue Fines</title><rect x="492" y="382.5" width="166" height="49"/><text x="575" y="413" class="screen-label">Overdue Fines</text></g>
+    <g><title>Confirm Your Payment Details</title><rect x="723" y="382.5" width="166" height="49"/><text x="806" y="403.5" class="screen-label">Confirm Your</text><text x="806" y="422.5" class="screen-label">Payment Details</text></g>
+    <g><title>Pay Overdue Fine by QR</title><rect x="953" y="382.5" width="166" height="49"/><text x="1036" y="403.5" class="screen-label">Pay Overdue Fine</text><text x="1036" y="422.5" class="screen-label">by QR</text></g>
+    <g><title>PayOS Checkout (External)</title><rect x="1135.5" y="382.5" width="151" height="49"/><text x="1211" y="403.5" class="screen-label">PayOS Checkout</text><text x="1211" y="422.5" class="screen-label">(External)</text></g>
+    <g><title>My Profile</title><rect x="492" y="479.5" width="166" height="49"/><text x="575" y="510" class="screen-label">My Profile</text></g>
+    <g><title>Password Settings</title><rect x="723" y="479.5" width="166" height="49"/><text x="806" y="510" class="screen-label">Password Settings</text></g>
+    <g><title>Notifications</title><rect x="492" y="536.5" width="166" height="49"/><text x="575" y="567" class="screen-label">Notifications</text></g>
+    <g><title>Member Directory (Librarian)</title><rect x="267" y="695.5" width="166" height="49"/><text x="350" y="716.5" class="screen-label">Member Directory</text><text x="350" y="735.5" class="screen-label">(Librarian)</text></g>
+    <g><title>Member Details</title><rect x="267" y="766.5" width="166" height="49"/><text x="350" y="797" class="screen-label">Member Details</text></g>
+    <g><title>Loans Desk</title><rect x="492" y="610.5" width="166" height="49"/><text x="575" y="641" class="screen-label">Loans Desk</text></g>
+    <g><title>Awaiting Handover (Loans Desk tab)</title><rect x="723" y="589" width="166" height="44"/><text x="806" y="607.5" class="screen-label">Awaiting Handover</text><text x="806" y="626.5" class="screen-label">(Loans Desk tab)</text></g>
+    <g><title>Check-out Form</title><rect x="963.5" y="589" width="145" height="44"/><text x="1036" y="617" class="screen-label">Check-out Form</text></g>
+    <g><title>Active Loans</title><rect x="1151.5" y="589" width="119" height="44"/><text x="1211" y="617" class="screen-label">Active Loans</text></g>
+    <g><title>Receive Return</title><rect x="723" y="643" width="166" height="44"/><text x="806" y="671" class="screen-label">Receive Return</text></g>
+    <g><title>Return Receipt</title><rect x="953" y="643" width="166" height="44"/><text x="1036" y="671" class="screen-label">Return Receipt</text></g>
+    <g><title>Reservations Desk</title><rect x="492" y="679.5" width="166" height="49"/><text x="575" y="710" class="screen-label">Reservations Desk</text></g>
+    <g><title>Ready Holds</title><rect x="723" y="701" width="166" height="42"/><text x="806" y="728" class="screen-label">Ready Holds</text></g>
+    <g><title>Reservation History</title><rect x="953" y="697.5" width="166" height="49"/><text x="1036" y="728" class="screen-label">Reservation History</text></g>
+    <g><title>Staff Fine Statements</title><rect x="484.5" y="733.5" width="181" height="49"/><text x="575" y="764" class="screen-label">Staff Fine Statements</text></g>
+    <g><title>Circulation Reports</title><rect x="492" y="826.5" width="166" height="49"/><text x="575" y="857" class="screen-label">Circulation Reports</text></g>
+    <g><title>Staff Book Catalog</title><rect x="492" y="883.5" width="166" height="49"/><text x="575" y="914" class="screen-label">Staff Book Catalog</text></g>
+    <g><title>Add Book</title><rect x="723" y="883.5" width="166" height="49"/><text x="806" y="914" class="screen-label">Add Book</text></g>
+    <g><title>Edit Book (Metadata &amp; Copies)</title><rect x="953" y="883.5" width="166" height="49"/><text x="1036" y="904.5" class="screen-label">Edit Book</text><text x="1036" y="923.5" class="screen-label">(Metadata &amp; Copies)</text></g>
+    <g><title>Confirm Deletion</title><rect x="1151.5" y="883.5" width="119" height="49"/><text x="1211" y="904.5" class="screen-label">Confirm</text><text x="1211" y="923.5" class="screen-label">Deletion</text></g>
+    <g><title>Author Directory</title><rect x="723" y="791.5" width="166" height="49"/><text x="806" y="822" class="screen-label">Author Directory</text></g>
+    <g><title>Author Details</title><rect x="953" y="813.5" width="166" height="41"/><text x="1036" y="840" class="screen-label">Author Details</text></g>
+    <g><title>Service Email Composer</title><rect x="953" y="755.5" width="166" height="45"/><text x="1036" y="774.5" class="screen-label">Service Email</text><text x="1036" y="793.5" class="screen-label">Composer</text></g>
+    <g><title>Review Email</title><rect x="1151.5" y="755.5" width="119" height="45"/><text x="1211" y="784" class="screen-label">Review Email</text></g>
+    <g><title>Admin Dashboard</title><rect x="267" y="1022.5" width="166" height="49"/><text x="350" y="1053" class="screen-label">Admin Dashboard</text></g>
+    <g><title>User Accounts</title><rect x="492" y="959.5" width="166" height="49"/><text x="575" y="990" class="screen-label">User Accounts</text></g>
+    <g><title>Create User Account</title><rect x="717" y="959.5" width="178" height="49"/><text x="806" y="990" class="screen-label">Create User Account</text></g>
+    <g><title>User Account Details (Profile, Status &amp; Security)</title><rect x="954.5" y="959.5" width="211" height="49"/><text x="1060" y="980.5" class="screen-label">User Account Details</text><text x="1060" y="999.5" class="screen-label">(Profile, Status &amp; Security)</text></g>
+    <g><title>Roles &amp; Permissions (Read-only)</title><rect x="492" y="1022.5" width="166" height="49"/><text x="575" y="1043.5" class="screen-label">Roles &amp; Permissions</text><text x="575" y="1062.5" class="screen-label">(Read-only)</text></g>
+    <g><title>Audit Logs</title><rect x="723" y="1022.5" width="166" height="49"/><text x="806" y="1053" class="screen-label">Audit Logs</text></g>
+    <g><title>Activity Tracking</title><rect x="957" y="1022.5" width="166" height="49"/><text x="1040" y="1053" class="screen-label">Activity Tracking</text></g>
+    <g><title>Circulation Settings</title><rect x="492" y="1097.5" width="166" height="49"/><text x="575" y="1128" class="screen-label">Circulation Settings</text></g>
+  </g>
+  <text x="693" y="115" class="edge-label">Email</text>
+  <text x="234" y="313" class="edge-label">Member</text>
+  <text x="234" y="709" class="edge-label">Librarian</text>
+  <text x="234" y="1036" class="edge-label">Admin</text>
+  <text x="919" y="184" class="edge-label">Borrow</text>
+  <text x="1138" y="184" class="edge-label">Submit</text>
+  <text x="707" y="237" class="edge-label">Reserve</text>
+  <text x="690" y="397" class="edge-label">Pay</text>
+  <text x="921" y="397" class="edge-label">Confirm</text>
+  <text x="904" y="468" class="edge-label">Payment confirmed or cancelled</text>
+  <text x="921" y="655" class="edge-label">Check in</text>
+  <text x="921" y="712" class="edge-label">Pickup</text>
+  <text x="921" y="898" class="edge-label">Save</text>
+  <text x="926" y="974" class="edge-label">Invite</text>
+  <text x="926" y="1010" class="edge-label">Select</text>
+  <text x="23" y="1165" class="note">Registration, email verification and password reset return to Sign In. Admin can also open the shared staff screens.</text>
+</svg>

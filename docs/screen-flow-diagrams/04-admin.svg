@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="618" viewBox="0 0 1050 618" role="img" aria-labelledby="heading">
+  <title id="heading">1.4.1 Screens Flow — Admin</title>
+  <style>
+    text { font-family: Arial, sans-serif; fill: black; stroke: none; text-anchor: middle }
+    .heading { font-size: 23px; font-weight: bold; text-anchor: start }
+    .screen-label { font-size: 17px }
+    .edge-label { font-size: 14px; paint-order: stroke; stroke: white; stroke-width: 4px }
+    .note { font-size: 14px; text-anchor: start }
+  </style>
+  <defs><marker id="arrow" viewBox="0 0 11 10" refX="10" refY="5" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L11 5 L0 10 L3 5 Z" fill="black"/></marker></defs>
+  <rect width="1050" height="618" fill="white"/>
+  <text x="22" y="31" class="heading">1.4.1 Screens Flow — Admin</text>
+  <g fill="none" stroke="black" stroke-width="1.55">
+    <path d="M 193.5 315 L 226 315"/>
+    <path d="M 226 139 L 226 572"/>
+    <path d="M 226 139 L 272 139" marker-end="url(#arrow)"/>
+    <path d="M 226 220 L 272 220" marker-end="url(#arrow)"/>
+    <path d="M 226 291 L 272 291" marker-end="url(#arrow)"/>
+    <path d="M 226 362 L 272 362" marker-end="url(#arrow)"/>
+    <path d="M 226 433 L 272 433" marker-end="url(#arrow)"/>
+    <path d="M 226 504 L 259.5 504" marker-end="url(#arrow)"/>
+    <path d="M 226 572 L 272 572" marker-end="url(#arrow)"/>
+    <path d="M 438 139 L 481 139 L 481 91 L 531.5 91" marker-end="url(#arrow)"/>
+    <path d="M 438 139 L 776.5 139" marker-end="url(#arrow)"/>
+    <path d="M 716.5 91 L 889 91 L 889 114.5" marker-end="url(#arrow)"/>
+    <path d="M 438 572 L 541 572" marker-end="url(#arrow)"/>
+  </g>
+  <g fill="white" stroke="black" stroke-width="1.55">
+    <g><title>Admin Dashboard</title><rect x="22.5" y="290.5" width="171" height="49"/><text x="108" y="321" class="screen-label">Admin Dashboard</text></g>
+    <g><title>User Accounts</title><rect x="272" y="114.5" width="166" height="49"/><text x="355" y="145" class="screen-label">User Accounts</text></g>
+    <g><title>Create User Account</title><rect x="531.5" y="66.5" width="185" height="49"/><text x="624" y="97" class="screen-label">Create User Account</text></g>
+    <g><title>User Account Details (Profile, Status &amp; Security)</title><rect x="776.5" y="114.5" width="225" height="49"/><text x="889" y="135.5" class="screen-label">User Account Details</text><text x="889" y="154.5" class="screen-label">(Profile, Status &amp; Security)</text></g>
+    <g><title>Roles &amp; Permissions (Read-only)</title><rect x="272" y="195.5" width="166" height="49"/><text x="355" y="216.5" class="screen-label">Roles &amp; Permissions</text><text x="355" y="235.5" class="screen-label">(Read-only)</text></g>
+    <g><title>Audit Logs</title><rect x="272" y="266.5" width="166" height="49"/><text x="355" y="297" class="screen-label">Audit Logs</text></g>
+    <g><title>Activity Tracking</title><rect x="272" y="337.5" width="166" height="49"/><text x="355" y="368" class="screen-label">Activity Tracking</text></g>
+    <g><title>Circulation Settings</title><rect x="272" y="408.5" width="166" height="49"/><text x="355" y="439" class="screen-label">Circulation Settings</text></g>
+    <g><title>Staff Screens (See Librarian Flow)</title><ellipse cx="355" cy="504" rx="95.5" ry="29"/><text x="355" y="500.5" class="screen-label">Staff Screens</text><text x="355" y="519.5" class="screen-label">(See Librarian Flow)</text></g>
+    <g><title>My Profile</title><rect x="272" y="547.5" width="166" height="49"/><text x="355" y="578" class="screen-label">My Profile</text></g>
+    <g><title>Password Settings</title><rect x="541" y="547.5" width="166" height="49"/><text x="624" y="578" class="screen-label">Password Settings</text></g>
+  </g>
+  <text x="624" y="129" class="edge-label">Select an account</text>
+  <text x="800" y="81" class="edge-label">Invite</text>
+  
+</svg>

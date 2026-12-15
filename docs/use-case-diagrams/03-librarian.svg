@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="884" height="1247.5" viewBox="0 0 884 1247.5" role="img" aria-labelledby="heading">
+  <title id="heading">1.3.2.3 UCs for Librarian</title>
+  <style>
+    text { font-family: Arial, sans-serif; fill: #000; text-anchor: middle; stroke: none }
+    .section { font-size: 21px; font-weight: bold; text-anchor: start }
+    .system, .actor-label { font-size: 18px }
+    .use-case { font-size: 16.5px }
+    .relation { font-size: 14px; paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linejoin: round }
+    .dependency { stroke-dasharray: 5 4 }
+  </style>
+  <defs>
+    <marker id="filled" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M 0 0 L 12 6 L 0 12 z" fill="black"/></marker>
+    <marker id="hollow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M 1 1 L 13 7 L 1 13 z" fill="white" stroke="black" stroke-width="1.5"/></marker>
+  </defs>
+  <rect width="884" height="1247.5" fill="white"/>
+  <text x="13" y="27" class="section">1.3.2.3 UCs for Librarian</text>
+  <g stroke="black" stroke-width="1.55">
+    <rect x="126" y="47" width="741" height="1188.5" fill="none"/>
+    <text x="496.5" y="68" class="system">Booknet</text>
+    <line x1="100" y1="558" x2="161" y2="105" />
+    <line x1="100" y1="558" x2="161" y2="170" />
+    <line x1="100" y1="558" x2="161" y2="235" />
+    <line x1="100" y1="558" x2="161" y2="300" />
+    <line x1="100" y1="558" x2="161" y2="365" />
+    <line x1="100" y1="558" x2="161" y2="430" />
+    <line x1="100" y1="558" x2="161" y2="495" />
+    <line x1="100" y1="558" x2="161" y2="560" />
+    <line x1="100" y1="558" x2="161" y2="625" />
+    <line x1="100" y1="558" x2="161" y2="690" />
+    <line x1="100" y1="558" x2="161" y2="755" />
+    <line x1="100" y1="558" x2="161" y2="820" />
+    <line x1="100" y1="558" x2="161" y2="885" />
+    <line x1="100" y1="558" x2="161" y2="950" />
+    <line x1="100" y1="558" x2="161" y2="1015" />
+    <line x1="100" y1="558" x2="161" y2="1080" />
+    <line x1="100" y1="558" x2="161" y2="1145" />
+    <line x1="439" y1="430" x2="571" y2="430" class="dependency" marker-end="url(#filled)"/>
+    <line x1="580.6543220997253" y1="1122.7530110530706" x2="429.3456779002747" y2="1134.7469889469294" class="dependency" marker-end="url(#filled)"/>
+    <line x1="710" y1="1162.5" x2="710" y2="1140.5" class="dependency" marker-end="url(#filled)"/>
+    <g><title>View Circulation Desk Summary</title><ellipse cx="300" cy="105" rx="139" ry="28" fill="white"/><text x="300" y="102" class="use-case">View Circulation</text><text x="300" y="122" class="use-case">Desk Summary</text></g>
+    <g><title>Search Patron Record</title><ellipse cx="300" cy="170" rx="139" ry="28" fill="white"/><text x="300" y="176" class="use-case">Search Patron Record</text></g>
+    <g><title>Approve Borrow Request</title><ellipse cx="300" cy="235" rx="139" ry="28" fill="white"/><text x="300" y="241" class="use-case">Approve Borrow Request</text></g>
+    <g><title>Reject Borrow Request</title><ellipse cx="300" cy="300" rx="139" ry="28" fill="white"/><text x="300" y="306" class="use-case">Reject Borrow Request</text></g>
+    <g><title>Hand Over Books (Check-out)</title><ellipse cx="300" cy="365" rx="139" ry="28" fill="white"/><text x="300" y="362" class="use-case">Hand Over Books</text><text x="300" y="382" class="use-case">(Check-out)</text></g>
+    <g><title>Receive Returned Books (Check-in)</title><ellipse cx="300" cy="430" rx="139" ry="28" fill="white"/><text x="300" y="427" class="use-case">Receive Returned Books</text><text x="300" y="447" class="use-case">(Check-in)</text></g>
+    <g><title>Extend Book Loan at Desk</title><ellipse cx="300" cy="495" rx="139" ry="28" fill="white"/><text x="300" y="501" class="use-case">Extend Book Loan at Desk</text></g>
+    <g><title>Manage Reservations &amp; Confirm Pickups</title><ellipse cx="300" cy="560" rx="139" ry="28" fill="white"/><text x="300" y="557" class="use-case">Manage Reservations</text><text x="300" y="577" class="use-case">&amp; Confirm Pickups</text></g>
+    <g><title>Collect Overdue Fine</title><ellipse cx="300" cy="625" rx="139" ry="28" fill="white"/><text x="300" y="631" class="use-case">Collect Overdue Fine</text></g>
+    <g><title>Send Email Notifications</title><ellipse cx="300" cy="690" rx="139" ry="28" fill="white"/><text x="300" y="696" class="use-case">Send Email Notifications</text></g>
+    <g><title>View Circulation Reports</title><ellipse cx="300" cy="755" rx="139" ry="28" fill="white"/><text x="300" y="761" class="use-case">View Circulation Reports</text></g>
+    <g><title>Create Bibliographic Record</title><ellipse cx="300" cy="820" rx="139" ry="28" fill="white"/><text x="300" y="817" class="use-case">Create Bibliographic</text><text x="300" y="837" class="use-case">Record</text></g>
+    <g><title>Update Book Details</title><ellipse cx="300" cy="885" rx="139" ry="28" fill="white"/><text x="300" y="891" class="use-case">Update Book Details</text></g>
+    <g><title>Manage Physical Copies</title><ellipse cx="300" cy="950" rx="139" ry="28" fill="white"/><text x="300" y="956" class="use-case">Manage Physical Copies</text></g>
+    <g><title>Retire / Remove a Book</title><ellipse cx="300" cy="1015" rx="139" ry="28" fill="white"/><text x="300" y="1021" class="use-case">Retire / Remove a Book</text></g>
+    <g><title>Manage Authors &amp; Categories</title><ellipse cx="300" cy="1080" rx="139" ry="28" fill="white"/><text x="300" y="1086" class="use-case">Manage Authors &amp; Categories</text></g>
+    <g><title>Search Member Directory</title><ellipse cx="300" cy="1145" rx="139" ry="28" fill="white"/><text x="300" y="1151" class="use-case">Search Member Directory</text></g>
+    <g><title>Issue Return Receipt</title><ellipse cx="710" cy="430" rx="139" ry="28" fill="white"/><text x="710" y="436" class="use-case">Issue Return Receipt</text></g>
+    <g><title>View Member Detail</title><ellipse cx="710" cy="1112.5" rx="139" ry="28" fill="white"/><text x="710" y="1118.5" class="use-case">View Member Detail</text></g>
+    <g><title>Activate Library Card</title><ellipse cx="710" cy="1190.5" rx="139" ry="28" fill="white"/><text x="710" y="1196.5" class="use-case">Activate Library Card</text></g>
+    <text x="505" y="422" class="relation">&lt;&lt;include&gt;&gt;</text>
+    <text x="505" y="1120.75" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <text x="763" y="1156.5" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <g><circle cx="63" cy="536" r="11" fill="white"/><path d="M 63 547 v 35 m -22 -24 h 59 M 43 609 L 63 582 L 83 609" fill="none" /><text x="63" y="635" class="actor-label">Librarian</text></g>
+  </g>
+</svg>

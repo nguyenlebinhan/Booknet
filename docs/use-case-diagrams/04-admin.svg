@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="874" height="617" viewBox="0 0 874 617" role="img" aria-labelledby="heading">
+  <title id="heading">1.3.2.4 UCs for Admin</title>
+  <style>
+    text { font-family: Arial, sans-serif; fill: #000; text-anchor: middle; stroke: none }
+    .section { font-size: 21px; font-weight: bold; text-anchor: start }
+    .system, .actor-label { font-size: 18px }
+    .use-case { font-size: 16.5px }
+    .relation { font-size: 14px; paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linejoin: round }
+    .dependency { stroke-dasharray: 5 4 }
+  </style>
+  <defs>
+    <marker id="filled" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M 0 0 L 12 6 L 0 12 z" fill="black"/></marker>
+    <marker id="hollow" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M 1 1 L 13 7 L 1 13 z" fill="white" stroke="black" stroke-width="1.5"/></marker>
+  </defs>
+  <rect width="874" height="617" fill="white"/>
+  <text x="13" y="27" class="section">1.3.2.4 UCs for Admin</text>
+  <g stroke="black" stroke-width="1.55">
+    <rect x="126" y="47" width="731" height="558" fill="none"/>
+    <text x="491.5" y="68" class="system">Booknet</text>
+    <line x1="100" y1="246" x2="161" y2="105" />
+    <line x1="100" y1="246" x2="161" y2="170" />
+    <line x1="100" y1="246" x2="161" y2="235" />
+    <line x1="100" y1="246" x2="161" y2="300" />
+    <line x1="100" y1="246" x2="161" y2="365" />
+    <line x1="100" y1="246" x2="161" y2="430" />
+    <line x1="100" y1="246" x2="161" y2="495" />
+    <line x1="100" y1="246" x2="161" y2="560" />
+    <path d="M 63 252 H 13 V 366 H 51" fill="none" marker-end="url(#hollow)"/>
+    <line x1="566" y1="365" x2="439" y2="365" class="dependency" marker-end="url(#filled)"/>
+    <line x1="705" y1="315" x2="705" y2="337" class="dependency" marker-end="url(#filled)"/>
+    <line x1="705" y1="415" x2="705" y2="393" class="dependency" marker-end="url(#filled)"/>
+    <g><title>View Executive Dashboard</title><ellipse cx="300" cy="105" rx="139" ry="28" fill="white"/><text x="300" y="111" class="use-case">View Executive Dashboard</text></g>
+    <g><title>View Activity Tracking</title><ellipse cx="300" cy="170" rx="139" ry="28" fill="white"/><text x="300" y="176" class="use-case">View Activity Tracking</text></g>
+    <g><title>Create / Invite Account with a Predefined Role</title><ellipse cx="300" cy="235" rx="139" ry="28" fill="white"/><text x="300" y="232" class="use-case">Create / Invite Account</text><text x="300" y="252" class="use-case">with a Predefined Role</text></g>
+    <g><title>View Roles &amp; Permissions</title><ellipse cx="300" cy="300" rx="139" ry="28" fill="white"/><text x="300" y="306" class="use-case">View Roles &amp; Permissions</text></g>
+    <g><title>Search User Accounts</title><ellipse cx="300" cy="365" rx="139" ry="28" fill="white"/><text x="300" y="371" class="use-case">Search User Accounts</text></g>
+    <g><title>Manage Authors &amp; Categories</title><ellipse cx="300" cy="430" rx="139" ry="28" fill="white"/><text x="300" y="427" class="use-case">Manage Authors</text><text x="300" y="447" class="use-case">&amp; Categories</text></g>
+    <g><title>Inspect System Audit Log</title><ellipse cx="300" cy="495" rx="139" ry="28" fill="white"/><text x="300" y="501" class="use-case">Inspect System Audit Log</text></g>
+    <g><title>Configure Circulation Policies</title><ellipse cx="300" cy="560" rx="139" ry="28" fill="white"/><text x="300" y="557" class="use-case">Configure</text><text x="300" y="577" class="use-case">Circulation Policies</text></g>
+    <g><title>View User Account Details</title><ellipse cx="705" cy="365" rx="139" ry="28" fill="white"/><text x="705" y="371" class="use-case">View User Account Details</text></g>
+    <g><title>Update Account Status</title><ellipse cx="705" cy="287" rx="139" ry="28" fill="white"/><text x="705" y="293" class="use-case">Update Account Status</text></g>
+    <g><title>Manage Account Access</title><ellipse cx="705" cy="443" rx="139" ry="28" fill="white"/><text x="705" y="449" class="use-case">Manage Account Access</text></g>
+    <text x="502.5" y="357" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <text x="758" y="331" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <text x="758" y="409" class="relation">&lt;&lt;extend&gt;&gt;</text>
+    <g><circle cx="63" cy="224" r="11" fill="white"/><path d="M 63 235 v 35 m -22 -24 h 59 M 43 297 L 63 270 L 83 297" fill="none" /><text x="63" y="323" class="actor-label">Admin</text></g><g><circle cx="63" cy="366" r="11" fill="white"/><path d="M 63 377 v 35 m -22 -24 h 44 M 43 439 L 63 412 L 83 439" fill="none" /><text x="63" y="465" class="actor-label">Librarian</text></g>
+  </g>
+</svg>

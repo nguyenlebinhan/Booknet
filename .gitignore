@@ -53,3 +53,4 @@ Thumbs.db
 /.agents
 skills-lock.json
 /.codex-artifacts/
+.claude/

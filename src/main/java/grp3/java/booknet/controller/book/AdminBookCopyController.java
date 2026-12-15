@@ -59,7 +59,7 @@ public class AdminBookCopyController {
             if (!model.containsAttribute("copyForm")) {
                 model.addAttribute("copyForm", new BookCopyForm());
             }
-            return "admin/books/copies/list";
+            return "redirect:/admin/books/" + bookId + "/edit";
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return "redirect:/admin/books/" + bookId + "/edit";
@@ -74,7 +74,7 @@ public class AdminBookCopyController {
             if (!model.containsAttribute("copyForm")) {
                 model.addAttribute("copyForm", new BookCopyForm());
             }
-            return "admin/books/copies/create";
+            return "redirect:/admin/books/" + bookId + "/edit";
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return "redirect:/catalog";
@@ -124,10 +124,10 @@ public class AdminBookCopyController {
             if (!model.containsAttribute("copyForm")) {
                 model.addAttribute("copyForm", toForm(copy));
             }
-            return "admin/books/copies/edit";
+            return "redirect:/admin/books/" + bookId + "/edit";
         } catch (IllegalArgumentException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
-            return "redirect:/admin/books/" + bookId + "/copies";
+            return "redirect:/admin/books/" + bookId + "/edit";
         }
     }
 
@@ -173,7 +173,7 @@ public class AdminBookCopyController {
         } catch (IllegalArgumentException | IllegalStateException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
-        return "redirect:/admin/books/" + bookId + "/copies";
+        return "redirect:/admin/books/" + bookId + "/edit";
     }
 
     private Book findBook(Long bookId) {

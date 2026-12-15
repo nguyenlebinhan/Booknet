@@ -23,6 +23,7 @@ public class BorrowRequestSummaryDto {
     private String memberPhone;
     private String memberCode;
     private LocalDateTime requestDate;
+    private LocalDateTime approvedAt;
     private BorrowRequestStatus status;
     @Builder.Default
     private List<String> bookTitles = new ArrayList<>();

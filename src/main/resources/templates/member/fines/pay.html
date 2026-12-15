@@ -86,7 +86,7 @@
             <strong class="pay-amount-number"
               th:text="${#numbers.formatDecimal(fine.amount, 1, 'COMMA', 0, 'POINT') + ' ₫'}">15,000 ₫</strong>
             <small class="pay-amount-formula"
-              th:text="${(fine.overdueDays != null ? fine.overdueDays : 1) + ' days overdue × ' + #numbers.formatDecimal(fine.dailyRate != null ? fine.dailyRate : 5000, 1, 'COMMA', 0, 'POINT') + ' ₫/day'}">
+              th:text="${fine.reason != null and fine.reason.name() == 'DAMAGED' ? 'Damaged copy · Fixed fee' : (fine.reason != null and fine.reason.name() == 'LOST' ? 'Lost copy · Fixed fee' : ((fine.overdueDays != null ? fine.overdueDays : 1) + ' days overdue × ' + #numbers.formatDecimal(fine.dailyRate != null ? fine.dailyRate : 5000, 1, 'COMMA', 0, 'POINT') + ' ₫/day'))}">
               3 days × 5,000 ₫/day
             </small>
           </div>

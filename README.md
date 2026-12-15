@@ -1,105 +1,128 @@
-# 📚 Booknet
+# Booknet
 
-Context để đọc/mention khi giao việc tiếp theo: [docs/project-context.md](docs/project-context.md).
+Library Management and Reader Services Platform developed by **Group 3 (`HN26_CPL_FU.Java_03`)** on **Java 21**, **Spring Boot 4.1.2**, **Spring MVC**, **Thymeleaf**, **Spring Security**, **Spring Data JPA**, and **MySQL 8.x**.
 
-Tài liệu luồng tài khoản Thymeleaf, API bổ sung, SMTP và kiểm thử: [docs/account-api.md](docs/account-api.md).
-
-> Hệ thống quản lý và chia sẻ sách trực tuyến được phát triển trên nền tảng **Spring Boot** và **Thymeleaf**.
-
----
-
-## 📖 Giới thiệu (Overview)
-
-**Booknet** là dự án web application phục vụ quản trị, tìm kiếm và tương tác sách trực tuyến, được xây dựng với kiến trúc hiện đại, bảo mật cao và dễ dàng mở rộng. Dự án thuộc **Group 3**.
+- Project context & business rules: [docs/project-context.md](docs/project-context.md)
+- Account flows, SMTP & security details: [docs/account-api.md](docs/account-api.md)
+- System test report (7 main workflows): [docs/system-test-report.md](docs/system-test-report.md)
+- End-to-end process diagrams: [docs/main-business-processes.html](docs/main-business-processes.html)
 
 ---
 
-## 🛠 Công nghệ sử dụng (Tech Stack)
+## Overview
 
-| Thành phần | Công nghệ / Thư viện | Phiên bản / Chi tiết |
+**Booknet** connects four user roles — **Guest**, **Member**, **Librarian**, and **Admin** — across seven core library workflows:
+
+1. Member onboarding, email verification, and desk card activation
+2. Catalog publishing, physical copy inventory (barcode-level), and public discovery
+3. Borrow request review and multi-barcode desk checkout
+4. FIFO book reservations, automatic/manual holds, pickup, cancellation, and expiry
+5. One-time loan renewal with overdue and reservation-queue guards
+6. Per-copy return processing (`GOOD` / `DAMAGED` / `LOST`), return receipts, and fine generation
+7. Fine collection at desk and PayOS VietQR payment reconciliation (with graceful desk fallback)
+
+Additional reader & management services include favorites, ratings, notifications, Google OAuth2/OIDC login & account linking, admin reports/audit logs, and a catalog-grounded **Gemini AI Assistant** with PII redaction, guest quotas, and search fallback.
+
+---
+
+## Tech Stack
+
+| Component | Technology | Version / Notes |
 | :--- | :--- | :--- |
 | **Language** | Java | JDK 21 |
-| **Framework** | Spring Boot | 4.x (Web MVC, Data JPA, Security) |
-| **Template Engine** | Thymeleaf | Tích hợp Spring Security 6 dialect |
-| **Database** | MySQL / Microsoft SQL Server | `mysql-connector-j`, `mssql-jdbc` |
-| **Tooling & Build** | Maven | Maven Wrapper tích hợp sẵn (`mvnw`) |
-| **Utility** | Lombok & DevTools | Hỗ trợ phát triển và reload nhanh |
+| **Framework** | Spring Boot | 4.1.2 (Web MVC, Data JPA, Security, OAuth2 Client, Validation, Mail) |
+| **Template Engine** | Thymeleaf | Server-rendered HTML5 + Spring Security 6 dialect + custom CSS3 & vanilla JS |
+| **Database** | MySQL | MySQL 8.x (`mysql-connector-j`), 33 tables in `database/booknet_db.sql` |
+| **Build & Test** | Maven Wrapper | Wrapper `3.3.4` / Maven `3.10.0`, JUnit 5, MockMvc, Mockito, H2 (`test` profile) |
+| **Integrations** | External REST / SMTP | Gemini REST API (AI Assistant), PayOS VietQR, Google OAuth2/OIDC, SMTP |
 
 ---
 
-## 📁 Cấu trúc thư mục (Project Structure)
+## Project Structure
 
 ```text
 Booknet/
-├── .mvn/wrapper/               # Maven wrapper configuration
+├── .mvn/wrapper/                 # Maven Wrapper configuration
+├── database/
+│   ├── booknet_db.sql            # MySQL schema & sample data (33 tables)
+│   └── migrations/               # Manual SQL index/migration scripts
+├── docs/                         # Project context, diagrams (SRS/screen-flow/use-case), test reports
 ├── src/
 │   ├── main/
 │   │   ├── java/grp3/java/booknet/
-│   │   │   └── BooknetApplication.java   # Spring Boot Main Entry
+│   │   │   ├── BooknetApplication.java
+│   │   │   ├── config/           # Security, account rules, local seed initializer
+│   │   │   ├── controller/       # 37 Spring MVC controllers
+│   │   │   ├── dto/              # Form & view DTOs
+│   │   │   ├── entity/           # 29 JPA entities (+ BaseEntity)
+│   │   │   ├── repository/       # Spring Data JPA repositories
+│   │   │   └── service/          # Business services & implementations
 │   │   └── resources/
-│   │       ├── static/                  # Static assets (CSS, JS, Images)
-│   │       ├── templates/               # Thymeleaf HTML templates
-│   │       └── application.properties   # Cấu hình ứng dụng & Database
-│   └── test/                            # Unit tests & Integration tests
-├── pom.xml                              # Maven dependencies & plugins
-├── mvnw / mvnw.cmd                      # Maven Wrapper scripts
-└── README.md                            # Tài liệu dự án
+│   │       ├── static/           # CSS, JS, images
+│   │       ├── templates/        # 53 Thymeleaf HTML templates
+│   │       └── application*.properties
+│   └── test/                     # Unit, MockMvc & 7-workflow system tests (H2 profile)
+├── .env.example                  # Environment variables template (never commit .env)
+├── pom.xml
+└── mvnw / mvnw.cmd
 ```
 
 ---
 
-## 🚀 Hướng dẫn cài đặt & Khởi chạy (Getting Started)
+## Getting Started
 
-### 1. Yêu cầu hệ thống (Prerequisites)
-- **Java Development Kit (JDK)**: Phiên bản 21 trở lên.
-- **Cơ sở dữ liệu**: MySQL Server (phiên bản 8.0+) hoặc Microsoft SQL Server.
-- **Git** (để clone mã nguồn).
+### 1. Prerequisites
+- **JDK 21** (required by `pom.xml`)
+- **MySQL Server 8.0+**
+- **Git**
 
-### 2. Cấu hình cơ sở dữ liệu (Database Setup)
-Mở file `src/main/resources/application.properties` và cấu hình kết nối database phù hợp:
+### 2. Environment & Database Setup
+Copy `.env.example` to `.env` in the repository root (`.env` is gitignored and imported automatically via `spring.config.import`):
 
-```properties
-spring.application.name=Booknet
-
-# Cấu hình kết nối MySQL (Ví dụ)
-# spring.datasource.url=jdbc:mysql://localhost:3306/booknet_db?useSSL=false&serverTimezone=UTC
-# spring.datasource.username=root
-# spring.datasource.password=your_password
-# spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
-
-# JPA / Hibernate configuration
-# spring.jpa.hibernate.ddl-auto=update
-# spring.jpa.show-sql=true
-# spring.jpa.properties.hibernate.format_sql=true
+```powershell
+Copy-Item .env.example .env
 ```
 
-### 3. Chạy ứng dụng (Run Application)
+Update `.env` with your local MySQL credentials (`BOOKNET_DB_URL`, `BOOKNET_DB_USER`, `BOOKNET_DB_PASS`) and any optional keys (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MAIL_*`, `CONTACT_TO`, `GEMINI_API_KEY`, `PAYOS_*`).
 
-Sử dụng Maven Wrapper có sẵn trong thư mục dự án:
+Optional: import the sample schema and data from `database/booknet_db.sql` into your local MySQL database.
 
-**Trên Windows (PowerShell/CMD):**
+### 3. Run Locally
+
+**Windows (PowerShell):**
 ```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
 .\mvnw.cmd spring-boot:run
 ```
 
-**Trên Linux / macOS:**
+**Linux / macOS:**
 ```bash
 ./mvnw spring-boot:run
 ```
 
-Sau khi khởi chạy thành công, truy cập ứng dụng tại: [http://localhost:8080](http://localhost:8080)
+Open [http://localhost:8080](http://localhost:8080).
 
-### 4. Đóng gói ứng dụng (Build JAR)
+### 4. Run Automated Tests (Isolated H2 Profile)
+
+```powershell
+# Full test suite
+.\mvnw.cmd test
+
+# 7-workflow end-to-end system tests only
+.\mvnw.cmd test "-Dtest=MainBusinessWorkflowsSystemTests"
+```
+
+### 5. Build Executable JAR
+
 ```powershell
 .\mvnw.cmd clean package
-```
-File `.jar` sẽ được tạo ra tại thư mục `target/Booknet-0.0.1-SNAPSHOT.jar`. Để chạy file jar:
-```powershell
 java -jar target/Booknet-0.0.1-SNAPSHOT.jar
 ```
 
 ---
 
-## 👥 Nhóm phát triển (Contributors)
-- **Team**: Group 3 (`grp3.java`)
-- **Repository**: [nguyenlebinhan/Booknet](https://github.com/nguyenlebinhan/Booknet)
+## Contributors
+
+- **Team:** Group 3 (`grp3.java` — `HN26_CPL_FU.Java_03`)
+- **Repository:** [nguyenlebinhan/Booknet](https://github.com/nguyenlebinhan/Booknet)

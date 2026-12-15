@@ -216,7 +216,7 @@
                     <li th:each="title : ${req.bookTitles}" th:text="${title}">Design Patterns</li>
                   </ul>
                 </td>
-                <td th:text="${#temporals.format(req.requestDate, 'dd/MM/yyyy HH:mm')}">16/11/2026</td>
+                <td th:text="${#temporals.format(req.approvedAt != null ? req.approvedAt : req.requestDate, 'dd/MM/yyyy HH:mm')}">16/11/2026</td>
                 <td style="text-align: right;">
                   <a th:href="@{/staff/loans/receive-return(keyword=${req.memberEmail},requestId=${req.requestId})}" class="bn-btn bn-btn-primary bn-btn-sm">
                     Hand Over Books (Check-out) →

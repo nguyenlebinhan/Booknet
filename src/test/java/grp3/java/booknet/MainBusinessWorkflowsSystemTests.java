@@ -1510,6 +1510,11 @@ class MainBusinessWorkflowsSystemTests {
                 assertThat(f.getAmount()).isEqualByComparingTo("50000.00");
             });
 
+            FormPage staffFines = getFormPage("/staff/fines?status=UNPAID", librarianSession);
+            assertThat(staffFines.html())
+                    .contains("Fine reason", "3 days overdue", "@ 5,000 ₫/day", "Damaged copy", "50,000 ₫")
+                    .doesNotContain("1 day overdue", "1 days");
+
             // 4. Member views return confirmation & history receipt
             String memberReceiptHtml = mvc.perform(get("/member/loans/{id}/return-detail", multiLoan.getId())
                             .session(memberSession))
@@ -1584,6 +1589,11 @@ class MainBusinessWorkflowsSystemTests {
             assertThat(fines.getFirst().getReason()).isEqualTo(FineReason.LOST);
             assertThat(fines.getFirst().getStatus()).isEqualTo(FineStatus.UNPAID);
             assertThat(fines.getFirst().getAmount()).isEqualByComparingTo("100000.00");
+
+            FormPage staffFines = getFormPage("/staff/fines?status=UNPAID", librarianSession);
+            assertThat(staffFines.html())
+                    .contains("Lost copy", "100,000 ₫")
+                    .doesNotContain("class=\"overdue-tag\"", "₫/day");
         }
     }
 

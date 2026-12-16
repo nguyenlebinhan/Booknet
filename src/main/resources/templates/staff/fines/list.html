@@ -29,7 +29,7 @@
         <div>
           <p class="admin-kicker">CIRCULATION DESK</p>
           <h1>Fine Management</h1>
-          <p>Collect overdue penalties at desk, verify QR transfers, and track settlement records.</p>
+          <p>Collect library fines at the desk, verify QR transfers, and track settlement records.</p>
         </div>
       </section>
 
@@ -115,7 +115,7 @@
                 <th>Code</th>
                 <th>Member</th>
                 <th>Book &amp; Loan</th>
-                <th>Overdue</th>
+                <th>Fine reason</th>
                 <th>Amount</th>
                 <th>Status</th>
                 <th>Action / Settlement</th>
@@ -148,11 +148,17 @@
                   <small class="copy-barcode" th:if="${f.loan != null and f.loan.copy != null}" th:text="${'Barcode: ' + f.loan.copy.barcode}">Barcode</small>
                 </td>
 
-                <!-- Overdue -->
-                <td>
-                  <span class="overdue-tag" th:text="${(f.overdueDays != null ? f.overdueDays : 1) + ' days'}">3 days</span>
-                  <br>
-                  <small th:text="${'@ ' + #numbers.formatDecimal(f.dailyRate != null ? f.dailyRate : 5000, 1, 'COMMA', 0, 'POINT') + ' ₫'}">@ 5,000 ₫</small>
+                <!-- Fine reason and overdue calculation -->
+                <td th:switch="${f.reason.name()}">
+                  <th:block th:case="'OVERDUE'">
+                    <span class="overdue-tag" th:text="${f.overdueDays == null ? 'Overdue' : f.overdueDays + (f.overdueDays == 1 ? ' day overdue' : ' days overdue')}">3 days overdue</span>
+                    <th:block th:if="${f.dailyRate != null}">
+                      <br>
+                      <small th:text="${'@ ' + #numbers.formatDecimal(f.dailyRate, 1, 'COMMA', 0, 'POINT') + ' ₫/day'}">@ 5,000 ₫/day</small>
+                    </th:block>
+                  </th:block>
+                  <span th:case="'DAMAGED'">Damaged copy</span>
+                  <span th:case="'LOST'">Lost copy</span>
                 </td>
 
                 <!-- Amount -->

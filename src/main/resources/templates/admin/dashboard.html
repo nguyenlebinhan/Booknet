@@ -16,18 +16,7 @@
   <aside th:replace="~{admin/fragments/dashboard :: sidebar}"></aside>
 
   <div class="admin-workspace">
-    <header class="admin-topbar">
-      <a class="admin-topbar-brand" th:href="@{/}">booknet Library <span aria-hidden="true">/</span> Dashboard</a>
-      <div class="admin-dashboard-account">
-        <span class="admin-topbar-role" sec:authorize="hasRole('ADMIN')">Admin</span>
-        <span class="admin-topbar-role" sec:authorize="hasRole('LIBRARIAN')">Librarian</span>
-        <a class="admin-topbar-profile" th:href="@{/account/profile}" aria-label="Open profile">
-          <img class="admin-topbar-avatar" th:if="${userAvatarUrl != null and !#strings.isEmpty(userAvatarUrl)}" th:src="${userAvatarUrl}" alt="Profile picture">
-          <span class="admin-topbar-avatar admin-topbar-avatar-fallback" th:unless="${userAvatarUrl != null and !#strings.isEmpty(userAvatarUrl)}" th:text="${#strings.substring(adminName, 0, 1).toUpperCase()}">A</span>
-          <span class="admin-topbar-email" th:text="${adminEmail}">admin@example.com</span>
-        </a>
-      </div>
-    </header>
+    <header th:replace="~{member/fragments :: topbar(section='Dashboard')}"></header>
 
     <main class="admin-main" id="admin-main">
       <p class="admin-breadcrumb">Administration <span aria-hidden="true">/</span> Dashboard</p>

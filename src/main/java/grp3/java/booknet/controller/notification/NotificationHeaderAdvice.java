@@ -71,4 +71,21 @@ public class NotificationHeaderAdvice {
                 .map(user -> user.getAvatarUrl())
                 .orElse(null);
     }
+
+    @ModelAttribute("userEmail")
+    public String userEmail(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            return null;
+        }
+
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof CustomUserDetails local) {
+            return local.getEmail();
+        }
+        if (principal instanceof CustomOAuth2User oauth) {
+            return oauth.getEmail();
+        }
+        return authentication.getName();
+    }
 }

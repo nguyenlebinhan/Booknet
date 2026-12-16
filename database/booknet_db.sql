@@ -769,18 +769,24 @@ CREATE TABLE `notifications` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `loan_id` bigint DEFAULT NULL,
   `reservation_id` bigint DEFAULT NULL,
+  `borrow_request_id` bigint DEFAULT NULL,
+  `fine_id` bigint DEFAULT NULL,
   `updated_at` datetime(6) DEFAULT NULL,
   `user_id` bigint NOT NULL,
   `title` varchar(150) NOT NULL,
   `message` varchar(500) NOT NULL,
-  `type` enum('DUE_SOON','FINE','OVERDUE','RESERVATION_EXPIRED','RESERVATION_READY','SYSTEM') NOT NULL,
+  `type` varchar(40) NOT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_notif_user_read` (`user_id`,`is_read`,`created_at`),
   KEY `FK68sg7pbqg3kemjo5hv2kvtg5c` (`loan_id`),
   KEY `FKeua0pytgljr86idnpkhuir1mu` (`reservation_id`),
+  KEY `FK_notifications_borrow_request` (`borrow_request_id`),
+  KEY `FK_notifications_fine` (`fine_id`),
   CONSTRAINT `FK68sg7pbqg3kemjo5hv2kvtg5c` FOREIGN KEY (`loan_id`) REFERENCES `loans` (`id`),
   CONSTRAINT `FK9y21adhxn0ayjhfocscqox7bh` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
-  CONSTRAINT `FKeua0pytgljr86idnpkhuir1mu` FOREIGN KEY (`reservation_id`) REFERENCES `reservations` (`id`)
+  CONSTRAINT `FKeua0pytgljr86idnpkhuir1mu` FOREIGN KEY (`reservation_id`) REFERENCES `reservations` (`id`),
+  CONSTRAINT `FK_notifications_borrow_request` FOREIGN KEY (`borrow_request_id`) REFERENCES `borrow_requests` (`id`),
+  CONSTRAINT `FK_notifications_fine` FOREIGN KEY (`fine_id`) REFERENCES `fines` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

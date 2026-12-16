@@ -3,6 +3,8 @@ package grp3.java.booknet.entity.notification;
 import grp3.java.booknet.entity.BaseEntity;
 import grp3.java.booknet.entity.book_service.Loan;
 import grp3.java.booknet.entity.book_service.Reservation;
+import grp3.java.booknet.entity.book_service.BorrowRequest;
+import grp3.java.booknet.entity.book_service.Fine;
 import grp3.java.booknet.entity.user.User;
 import grp3.java.booknet.enums.notification.NotificationType;
 import jakarta.persistence.*;
@@ -30,7 +32,7 @@ public class Notification extends BaseEntity {
     private User user;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, length = 40, columnDefinition = "varchar(40)")
     private NotificationType type;
 
     @Column(nullable = false, length = 150)
@@ -46,6 +48,14 @@ public class Notification extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reservation_id")
     private Reservation reservation;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "borrow_request_id")
+    private BorrowRequest borrowRequest;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "fine_id")
+    private Fine fine;
 
     @Column(name = "is_read", nullable = false)
     @Builder.Default

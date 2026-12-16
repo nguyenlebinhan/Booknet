@@ -9,7 +9,7 @@
     <th:block th:if="${userAvatarUrl}">
       <img class="mg-topbar-avatar" th:src="${userAvatarUrl}" alt="Profile picture">
     </th:block>
-    <a th:href="@{/account/profile}" sec:authentication="name">My account</a>
+    <a th:href="@{/account/profile}" th:text="${userEmail ?: 'My account'}">My account</a>
   </div>
 </header>
 

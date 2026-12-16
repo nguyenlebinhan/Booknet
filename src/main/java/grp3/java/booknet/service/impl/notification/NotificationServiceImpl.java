@@ -4,6 +4,8 @@ import grp3.java.booknet.dto.notification.MemberNotificationsView;
 import grp3.java.booknet.dto.notification.NotificationPreferenceForm;
 import grp3.java.booknet.entity.book_service.Loan;
 import grp3.java.booknet.entity.book_service.Reservation;
+import grp3.java.booknet.entity.book_service.BorrowRequest;
+import grp3.java.booknet.entity.book_service.Fine;
 import grp3.java.booknet.entity.notification.Notification;
 import grp3.java.booknet.entity.notification.NotificationPreference;
 import grp3.java.booknet.entity.user.User;
@@ -16,12 +18,7 @@ import grp3.java.booknet.repository.notification.NotificationRepository;
 import grp3.java.booknet.repository.user.UserRepository;
 import grp3.java.booknet.service.notification.NotificationService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import grp3.java.booknet.service.mail.BooknetMailService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,9 +27,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
@@ -52,7 +49,12 @@ public class NotificationServiceImpl implements NotificationService {
             NotificationType.DUE_SOON,
             NotificationType.OVERDUE,
             NotificationType.FINE,
-            NotificationType.SYSTEM
+            NotificationType.FINE_PAID,
+            NotificationType.FINE_WAIVED,
+            NotificationType.BORROW_REQUEST_APPROVED,
+            NotificationType.BORROW_REQUEST_REJECTED,
+            NotificationType.BOOK_CHECKED_OUT,
+            NotificationType.BOOK_RETURNED
     );
 
     private static final Set<NotificationType> RESERVATION_TYPES = Set.of(
@@ -64,13 +66,6 @@ public class NotificationServiceImpl implements NotificationService {
     private final NotificationPreferenceRepository preferenceRepository;
     private final UserRepository userRepository;
     private final LoanRepository loanRepository;
-    private final BooknetMailService mailSender;
-
-    @Value("${app.account.mail-from:no-reply@booknet.local}")
-    private String mailFrom;
-
-    @Value("${app.notification.auto-email.enabled:false}")
-    private boolean autoEmailEnabled;
 
     @Override
     @Transactional
@@ -83,13 +78,13 @@ public class NotificationServiceImpl implements NotificationService {
 
         long allCount = all.size();
         long unreadCount = all.stream().filter(n -> !n.isRead()).count();
-        long loansCount = all.stream().filter(n -> LOAN_TYPES.contains(n.getType())).count();
-        long reservationsCount = all.stream().filter(n -> RESERVATION_TYPES.contains(n.getType())).count();
+        long loansCount = all.stream().filter(this::isLoanNotification).count();
+        long reservationsCount = all.stream().filter(this::isReservationNotification).count();
 
         List<Notification> filtered = switch (normalizedFilter) {
             case "unread" -> all.stream().filter(n -> !n.isRead()).toList();
-            case "loans" -> all.stream().filter(n -> LOAN_TYPES.contains(n.getType())).toList();
-            case "reservations" -> all.stream().filter(n -> RESERVATION_TYPES.contains(n.getType())).toList();
+            case "loans" -> all.stream().filter(this::isLoanNotification).toList();
+            case "reservations" -> all.stream().filter(this::isReservationNotification).toList();
             default -> all;
         };
 
@@ -100,7 +95,6 @@ public class NotificationServiceImpl implements NotificationService {
         NotificationPreferenceForm prefForm = NotificationPreferenceForm.builder()
                 .websiteEnabled(preference.isWebsiteEnabled())
                 .emailEnabled(preference.isEmailEnabled())
-                .eventsNewsletterEnabled(preference.isEventsNewsletterEnabled())
                 .build();
 
         return new MemberNotificationsView(
@@ -147,7 +141,7 @@ public class NotificationServiceImpl implements NotificationService {
         NotificationPreference pref = getOrCreatePreference(userId);
         pref.setWebsiteEnabled(form.isWebsiteEnabled());
         pref.setEmailEnabled(form.isEmailEnabled());
-        pref.setEventsNewsletterEnabled(form.isEventsNewsletterEnabled());
+        pref.setEventsNewsletterEnabled(false);
         preferenceRepository.save(pref);
     }
 
@@ -237,6 +231,97 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional
+    public void notifyBorrowRequestApproved(BorrowRequest request, List<String> titles) {
+        if (request == null || request.getMember() == null || notificationRepository.existsByUser_IdAndBorrowRequest_IdAndType(
+                request.getMember().getId(), request.getId(), NotificationType.BORROW_REQUEST_APPROVED)) return;
+        createNotificationIfAllowed(request.getMember(), NotificationType.BORROW_REQUEST_APPROVED,
+                "Borrow request approved", "Your request " + request.getRequestCode() + " for " + joinedTitles(titles)
+                        + " was approved. Bring your member card to the circulation desk for checkout.",
+                null, null, request, null);
+    }
+
+    @Override
+    @Transactional
+    public void notifyBorrowRequestRejected(BorrowRequest request, List<String> titles) {
+        if (request == null || request.getMember() == null || notificationRepository.existsByUser_IdAndBorrowRequest_IdAndType(
+                request.getMember().getId(), request.getId(), NotificationType.BORROW_REQUEST_REJECTED)) return;
+        String reason = request.getRejectionReason() == null || request.getRejectionReason().isBlank()
+                ? "See your request details for more information." : request.getRejectionReason();
+        createNotificationIfAllowed(request.getMember(), NotificationType.BORROW_REQUEST_REJECTED,
+                "Borrow request update", "Your request " + request.getRequestCode() + " for " + joinedTitles(titles)
+                        + " was not approved. Reason: " + reason,
+                null, null, request, null);
+    }
+
+    @Override
+    @Transactional
+    public void notifyLoanCheckedOut(Loan loan, List<String> titles) {
+        if (loan == null || loan.getMember() == null) return;
+        String dueDate = loan.getDueDate() == null ? "the due date shown in My Books"
+                : loan.getDueDate().format(DATE_FMT);
+        createNotificationIfAllowed(loan.getMember(), NotificationType.BOOK_CHECKED_OUT,
+                "Books checked out", joinedTitles(titles) + " were checked out to you. Please return them by " + dueDate + ".",
+                loan, null, null, null);
+    }
+
+    @Override
+    @Transactional
+    public void notifyLoanReturned(Loan loan, String bookTitle, String barcode) {
+        if (loan == null || loan.getMember() == null) return;
+        String displayTitle = bookTitle == null || bookTitle.isBlank() ? "Your book" : bookTitle;
+        String copyLabel = barcode == null || barcode.isBlank() ? "" : " (copy " + barcode + ")";
+        createNotificationIfAllowed(loan.getMember(), NotificationType.BOOK_RETURNED,
+                "Book return received", displayTitle + copyLabel + " was received by the library."
+                        + " Any assessed fine is listed in your fines page.",
+                loan, null, null, null);
+    }
+
+    @Override
+    @Transactional
+    public void notifyFineCreated(Fine fine) {
+        if (fine == null || fine.getMember() == null || notificationRepository.existsByUser_IdAndFine_IdAndType(
+                fine.getMember().getId(), fine.getId(), NotificationType.FINE)) return;
+        String reason = fine.getReason() == null ? "library policy"
+                : fine.getReason().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        createNotificationIfAllowed(fine.getMember(), NotificationType.FINE,
+                "Library fine recorded", "A " + reason + " fine of " + fineAmount(fine)
+                        + " was recorded. Review the amount and payment details.",
+                fine.getLoan(), null, null, fine);
+    }
+
+    @Override
+    @Transactional
+    public void notifyFinePaid(Fine fine) {
+        if (fine == null || fine.getMember() == null || notificationRepository.existsByUser_IdAndFine_IdAndType(
+                fine.getMember().getId(), fine.getId(), NotificationType.FINE_PAID)) return;
+        createNotificationIfAllowed(fine.getMember(), NotificationType.FINE_PAID,
+                "Fine payment confirmed", "Your payment of " + fineAmount(fine) + " for fine " + fineCode(fine)
+                        + " has been recorded.",
+                fine.getLoan(), null, null, fine);
+    }
+
+    @Override
+    @Transactional
+    public void notifyFineWaived(Fine fine) {
+        if (fine == null || fine.getMember() == null || notificationRepository.existsByUser_IdAndFine_IdAndType(
+                fine.getMember().getId(), fine.getId(), NotificationType.FINE_WAIVED)) return;
+        createNotificationIfAllowed(fine.getMember(), NotificationType.FINE_WAIVED,
+                "Fine waived", "Fine " + fineCode(fine) + " for " + fineAmount(fine)
+                        + " has been waived. Your account balance has been updated.",
+                fine.getLoan(), null, null, fine);
+    }
+
+    @Override
+    @Transactional
+    public void notifyCardActivated(User member) {
+        if (member == null) return;
+        createNotificationIfAllowed(member, NotificationType.CARD_ACTIVATED,
+                "Library card activated", "Your library card is active. You can now request books from the catalog.",
+                null, null, null, null);
+    }
+
+    @Override
+    @Transactional
     public int generateAutomatedLoanReminders() {
         LocalDate today = LocalDate.now();
         LocalDate dueSoonCutoff = today.plusDays(DUE_SOON_DAYS);
@@ -291,12 +376,12 @@ public class NotificationServiceImpl implements NotificationService {
                                                 String message,
                                                 Loan loan,
                                                 Reservation reservation) {
-        NotificationPreference pref = getOrCreatePreference(user.getId());
-        boolean sentEmail = false;
-        if (autoEmailEnabled && pref.isEmailEnabled() && user.getEmail() != null && !user.getEmail().isBlank()) {
-            sentEmail = trySendAutomaticEmail(user.getEmail(), title, message);
-        }
+        return createNotificationIfAllowed(user, type, title, message, loan, reservation, null, null);
+    }
 
+    private boolean createNotificationIfAllowed(User user, NotificationType type, String title, String message,
+                                                Loan loan, Reservation reservation, BorrowRequest borrowRequest, Fine fine) {
+        NotificationPreference pref = getOrCreatePreference(user.getId());
         if (!pref.isWebsiteEnabled()) {
             return false;
         }
@@ -308,26 +393,13 @@ public class NotificationServiceImpl implements NotificationService {
                 .message(truncate(message, 500))
                 .loan(loan)
                 .reservation(reservation)
+                .borrowRequest(borrowRequest)
+                .fine(fine)
                 .read(false)
-                .emailSent(sentEmail)
+                .emailSent(false)
                 .build();
         notificationRepository.save(notification);
         return true;
-    }
-
-    private boolean trySendAutomaticEmail(String to, String subject, String body) {
-        try {
-            SimpleMailMessage msg = new SimpleMailMessage();
-            msg.setFrom(mailFrom);
-            msg.setTo(to);
-            msg.setSubject("booknet Library - " + subject);
-            msg.setText(body + "\n\n--\nbooknet Community Library");
-            mailSender.send(msg, "LIBRARY NOTIFICATION");
-            return true;
-        } catch (MailException ex) {
-            log.warn("Automatic notification email failed ({})", ex.getClass().getSimpleName());
-            return false;
-        }
     }
 
     private MemberNotificationsView.NotificationItemDto mapToItem(Notification n) {
@@ -359,9 +431,39 @@ public class NotificationServiceImpl implements NotificationService {
                 tone = "overdue";
             }
             case FINE -> {
-                actionUrl = "/member/my-books";
-                actionLabel = "View loan details →";
+                actionUrl = n.getFine() != null ? "/member/fines/" + n.getFine().getId() + "/pay" : "/member/fines";
+                actionLabel = "Review fine →";
                 tone = "overdue";
+            }
+            case FINE_PAID, FINE_WAIVED -> {
+                actionUrl = "/member/fines";
+                actionLabel = "View fines →";
+                tone = "system";
+            }
+            case BORROW_REQUEST_APPROVED -> {
+                actionUrl = "/member/my-books";
+                actionLabel = "View borrowing →";
+                tone = "ready";
+            }
+            case BORROW_REQUEST_REJECTED -> {
+                actionUrl = "/member/my-books";
+                actionLabel = "View request →";
+                tone = "system";
+            }
+            case BOOK_CHECKED_OUT -> {
+                actionUrl = "/member/my-books";
+                actionLabel = "View current loans →";
+                tone = "ready";
+            }
+            case BOOK_RETURNED -> {
+                actionUrl = "/member/my-books";
+                actionLabel = "View my books →";
+                tone = "system";
+            }
+            case CARD_ACTIVATED -> {
+                actionUrl = "/catalog";
+                actionLabel = "Browse books →";
+                tone = "ready";
             }
             case SYSTEM -> {
                 if (n.getReservation() != null) {
@@ -409,5 +511,30 @@ public class NotificationServiceImpl implements NotificationService {
             return "";
         }
         return value.length() <= maxLen ? value : value.substring(0, maxLen);
+    }
+
+    private boolean isLoanNotification(Notification notification) {
+        return LOAN_TYPES.contains(notification.getType()) || notification.getLoan() != null
+                || notification.getFine() != null || notification.getBorrowRequest() != null;
+    }
+
+    private boolean isReservationNotification(Notification notification) {
+        return RESERVATION_TYPES.contains(notification.getType()) || notification.getReservation() != null;
+    }
+
+    private static String joinedTitles(List<String> titles) {
+        if (titles == null || titles.isEmpty()) return "the requested books";
+        String joined = String.join(", ", titles.stream().filter(t -> t != null && !t.isBlank()).distinct().toList());
+        return joined.isBlank() ? "the requested books" : joined;
+    }
+
+    private static String fineAmount(Fine fine) {
+        return fine.getAmount() == null ? "the assessed amount"
+                : fine.getAmount().stripTrailingZeros().toPlainString() + " VND";
+    }
+
+    private static String fineCode(Fine fine) {
+        return fine.getFineCode() == null || fine.getFineCode().isBlank()
+                ? "#" + fine.getId() : fine.getFineCode();
     }
 }

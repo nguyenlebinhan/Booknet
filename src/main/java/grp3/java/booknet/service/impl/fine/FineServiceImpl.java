@@ -15,6 +15,7 @@ import grp3.java.booknet.repository.book_service.LoanRepository;
 import grp3.java.booknet.service.admin.AuditLogService;
 import grp3.java.booknet.service.admin.CirculationPolicyService;
 import grp3.java.booknet.service.fine.FineService;
+import grp3.java.booknet.service.notification.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -40,6 +41,7 @@ public class FineServiceImpl implements FineService {
     private final CirculationPolicyService policyService;
     private final LoanRepository loanRepository;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
 
     // ─────────────────────────────────────────────────────────────────────────
     // Tính phí ước tính (KHÔNG ghi DB)
@@ -103,6 +105,7 @@ public class FineServiceImpl implements FineService {
         String year = String.valueOf(LocalDate.now().getYear());
         saved.setFineCode("FN-" + year + "-" + String.format("%04d", saved.getId()));
         saved = fineRepository.save(saved);
+        notificationService.notifyFineCreated(saved);
 
         log.info("Fine {} finalized: Loan={} overdueDays={} amount={} librarian={}",
                 saved.getFineCode(), loan.getId(), overdueDays, amount, librarian.getEmail());
@@ -125,6 +128,7 @@ public class FineServiceImpl implements FineService {
         fine.setConfirmedByStaff(confirmedBy);
         fine.setConfirmedByStaffAt(LocalDateTime.now());
         Fine saved = fineRepository.save(fine);
+        notificationService.notifyFinePaid(saved);
         log.info("Fine {} marked PAID at desk by {}", fine.getFineCode(), confirmedBy.getEmail());
         return saved;
     }
@@ -140,6 +144,7 @@ public class FineServiceImpl implements FineService {
         fine.setConfirmedByStaff(confirmedBy);
         fine.setConfirmedByStaffAt(LocalDateTime.now());
         Fine saved = fineRepository.save(fine);
+        notificationService.notifyFinePaid(saved);
         log.info("Fine {} marked PAID via QR by {}", fine.getFineCode(), confirmedBy.getEmail());
         return saved;
     }
@@ -272,6 +277,7 @@ public class FineServiceImpl implements FineService {
         fine.setAdjustmentNote(reason);
 
         Fine saved = fineRepository.save(fine);
+        notificationService.notifyFineWaived(saved);
         log.info("Fine {} WAIVED by admin {} — reason: {}", fine.getFineCode(), admin.getEmail(), reason);
         return saved;
     }
@@ -301,6 +307,7 @@ public class FineServiceImpl implements FineService {
         fine.setPaymentMethod("PAYOS_QR");
         fine.setTransactionRef(transactionRef);
         Fine saved = fineRepository.save(fine);
+        notificationService.notifyFinePaid(saved);
 
         // Audit log
         String memberEmail = fine.getMember() != null ? fine.getMember().getEmail() : "unknown";

@@ -89,7 +89,6 @@
                   <p class="ntf-row-message" th:text="${item.message}">Notification message body.</p>
                   <div class="ntf-row-footer">
                     <a th:href="@{${item.actionUrl}}" class="ntf-action-link" th:text="${item.actionLabel}">View details →</a>
-                    <span class="ntf-email-chip" th:if="${item.emailSent}">Email copy sent</span>
                   </div>
                 </div>
               </div>
@@ -112,9 +111,9 @@
 
         <aside class="ntf-sidebar" aria-label="Notification preferences">
           <section class="ntf-card">
-            <p class="ntf-card-kicker">CHANNEL SETTINGS</p>
-            <h2>Reminders your way</h2>
-            <p class="ntf-card-sub">Choose where booknet sends pickup notices, due-soon reminders, and community updates.</p>
+            <p class="ntf-card-kicker">IN-APP PREFERENCES</p>
+            <h2>Website notifications</h2>
+            <p class="ntf-card-sub">Manage the reminders and circulation updates shown in your booknet website inbox.</p>
 
             <form th:action="@{/member/notifications/preferences}" method="post" th:object="${preferenceForm}">
               <input type="hidden" name="filter" th:value="${view.activeFilter}">
@@ -122,29 +121,11 @@
                 <label class="ntf-pref-item">
                   <div>
                     <strong>On the website</strong>
-                    <span>Show pickup holds and due reminders inside your Member Space bell inbox.</span>
+                    <span>Show borrowing, return, fine, pickup, and due-date updates in your notifications inbox.</span>
                   </div>
                   <input type="checkbox" th:field="*{websiteEnabled}">
                 </label>
-                <label class="ntf-pref-item">
-                  <div>
-                    <strong>By email</strong>
-                    <span>Receive automated &amp; librarian circulation notices at your email address.</span>
-                  </div>
-                  <input type="checkbox" th:field="*{emailEnabled}">
-                </label>
-                <label class="ntf-pref-item">
-                  <div>
-                    <strong>Events newsletter</strong>
-                    <span>Seasonal reading clubs and community announcements from booknet.</span>
-                  </div>
-                  <input type="checkbox" th:field="*{eventsNewsletterEnabled}">
-                </label>
-              </div>
-
-              <div class="ntf-email-box">
-                <span>Notification email</span>
-                <strong th:text="${view.memberEmail}">reader@booknet.local</strong>
+                <input type="hidden" th:field="*{emailEnabled}">
               </div>
 
               <button type="submit" class="ntf-btn-primary">Save preferences</button>

@@ -16,8 +16,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -38,18 +41,39 @@ class MemberManagementUiTests {
     @Autowired OAuthIdentityRepository identities;
     @Autowired MemberCardRepository cards;
     @Autowired AccountAccessAuditRepository audits;
+    @Autowired JdbcTemplate jdbc;
     @MockitoBean JavaMailSender sender;
     User librarian;
     User admin;
     User member;
 
+    /**
+     * Every table holding a foreign key to {@code users}, plus their own children.
+     * Listed so this class can start from an empty user table regardless of what
+     * other test classes committed before it.
+     */
+    private static final List<String> USER_DEPENDENT_TABLES = List.of(
+            "return_receipt_items", "return_receipts", "fines",
+            "loan_items", "loans",
+            "borrow_request_items", "borrow_requests",
+            "reservations", "book_ratings", "favorite_books",
+            "notifications", "notification_preferences",
+            "account_access_audits", "account_tokens", "oauth_identities",
+            "member_cards", "user_login_logs");
+
     @BeforeEach
     void prepare() {
-        tokens.deleteAll();
-        identities.deleteAll();
-        audits.deleteAll();
-        cards.deleteAll();
-        users.deleteAll();
+        // The H2 test database is shared for the whole run (DB_CLOSE_DELAY=-1), and the
+        // circulation tests commit borrow requests that reference users. Clearing users
+        // alone therefore trips their foreign keys, so wipe the dependent tables first
+        // with referential integrity suspended, making the order between them irrelevant.
+        jdbc.execute("SET REFERENTIAL_INTEGRITY FALSE");
+        try {
+            USER_DEPENDENT_TABLES.forEach(table -> jdbc.update("DELETE FROM " + table));
+            users.deleteAll();
+        } finally {
+            jdbc.execute("SET REFERENTIAL_INTEGRITY TRUE");
+        }
         librarian = save("Library Staff", "staff@example.com", UserRole.ROLE_LIBRARIAN);
         admin = save("Library Admin", "admin@example.com", UserRole.ROLE_ADMIN);
         member = save("Actual Reader", "reader@example.com", UserRole.ROLE_USER);
@@ -233,8 +257,12 @@ class MemberManagementUiTests {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         String account = mvc.perform(get("/account/profile").with(user(new CustomUserDetails(member))))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(account).contains("name=\"fullName\"", "name=\"_csrf\"", "name=\"avatarFile\"",
-                        "enctype=\"multipart/form-data\"", "Help & Support", "Contact support", "id=\"booknet-navbar\"")
+        // The library-card panel no longer lives on /account/profile; its sidebar is
+        // Help & Support now. What this test guards is that the form still renders
+        // server-side with its fields and CSRF, and leaks no staff-only navigation.
+        assertThat(account).contains("name=\"fullName\"", "name=\"phone\"", "name=\"address\"",
+                        "name=\"avatarFile\"", "name=\"_csrf\"", "enctype=\"multipart/form-data\"",
+                        "Help & Support", "Contact support", "id=\"booknet-navbar\"")
                 .doesNotContain("th:field", "Member management</a>", "Authorization</a>");
         write("account", account);
         write("reset-expired", mvc.perform(get("/reset-password")).andExpect(status().isOk())

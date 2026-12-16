@@ -17,10 +17,7 @@
   <aside th:replace="~{admin/fragments/dashboard :: sidebar}"></aside>
 
   <div class="admin-workspace">
-    <header class="admin-topbar">
-      <p>System <span aria-hidden="true">/</span> Library settings</p>
-      <a class="admin-topbar-account" th:href="@{/account/profile}" th:text="${adminName}">Administrator</a>
-    </header>
+    <header th:replace="~{member/fragments :: topbar(section='Library settings')}"></header>
 
     <main class="admin-main" id="admin-main">
       <p class="admin-breadcrumb">System <span aria-hidden="true">/</span> Library settings</p>

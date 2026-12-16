@@ -206,8 +206,10 @@ class ThymeleafAccountFlowTests {
         localUser(true);
         MockHttpSession session = login();
         FormPage profile = formPage("/account/profile", session);
-        assertThat(profile.html()).contains("action=\"/account/profile\"", "enctype=\"multipart/form-data\"",
-                "name=\"fullName\"", "name=\"phone\"", "name=\"address\"", "name=\"avatarFile\"")
+        // The avatar is uploaded as a file now, so the form is multipart and carries
+        // avatarFile instead of the old avatarUrl text input.
+        assertThat(profile.html()).contains("action=\"/account/profile\"", "name=\"fullName\"", "name=\"phone\"",
+                "name=\"address\"", "name=\"avatarFile\"", "enctype=\"multipart/form-data\"")
                 .doesNotContain("th:field", "name=\"password\"", "name=\"avatarUrl\"");
         MvcResult updated = mvc.perform(post("/account/profile").session(session).param("_csrf", profile.csrf())
                 .param("fullName", "Updated Reader").param("phone", "0912345678").param("address", "HCM"))

@@ -2,7 +2,9 @@ package grp3.java.booknet.service.assistant;
 
 import grp3.java.booknet.dto.catalog.CatalogBookView;
 import grp3.java.booknet.dto.catalog.CatalogFilter;
+import grp3.java.booknet.entity.book.Author;
 import grp3.java.booknet.entity.book.Book;
+import grp3.java.booknet.entity.book.Category;
 import grp3.java.booknet.enums.book.PublicationStatus;
 import grp3.java.booknet.repository.book.BookRepository;
 import grp3.java.booknet.service.catalog.CatalogService;
@@ -94,9 +96,9 @@ public class AssistantBookFinder {
 
     private static int score(Book book, List<String> words) {
         String strong = text(book.getTitle(), book.getIsbn(), book.getBookCode(),
-                book.getAuthors().stream().map(author -> author.getName()).collect(Collectors.joining(" ")));
+                book.getAuthors().stream().map(Author::getName).collect(Collectors.joining(" ")));
         String medium = text(book.getKeywords(),
-                book.getCategories().stream().map(category -> category.getName()).collect(Collectors.joining(" ")));
+                book.getCategories().stream().map(Category::getName).collect(Collectors.joining(" ")));
         String weak = text(book.getDescription());
         int score = 0;
         for (String word : words) {

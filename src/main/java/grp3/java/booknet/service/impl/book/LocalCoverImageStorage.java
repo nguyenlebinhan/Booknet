@@ -3,6 +3,7 @@ package grp3.java.booknet.service.impl.book;
 import grp3.java.booknet.service.book.CoverImageStorage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ import java.util.regex.Pattern;
 
 @Slf4j
 @Service
+@Profile("!prod")
 public class LocalCoverImageStorage implements CoverImageStorage {
 
     private static final long MAX_IMAGE_SIZE = 5L * 1024 * 1024;

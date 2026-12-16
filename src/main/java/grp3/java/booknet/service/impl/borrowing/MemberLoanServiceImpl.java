@@ -25,6 +25,7 @@ import grp3.java.booknet.repository.book_service.ReservationRepository;
 import grp3.java.booknet.repository.user.UserRepository;
 import grp3.java.booknet.service.borrowing.MemberLoanService;
 import grp3.java.booknet.service.fine.FineService;
+import grp3.java.booknet.service.notification.NotificationService;
 import grp3.java.booknet.service.reservation.ReservationQueueService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,6 +69,7 @@ public class MemberLoanServiceImpl implements MemberLoanService {
     private final FineService fineService;
     private final FavoriteBookRepository favoriteBookRepository;
     private final grp3.java.booknet.service.admin.CirculationPolicyService policyService;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -283,6 +285,35 @@ public class MemberLoanServiceImpl implements MemberLoanService {
                             librarian,
                             item.getStatus() != null ? item.getStatus().name() : loan.getStatus().name()));
                 }
+            }
+        }
+
+        // Also include individually returned items from still-active multi-book loans
+        for (Loan loan : activeEntityLoans) {
+            String loanCode = "LM-2026-" + String.format("%04d", loan.getId());
+            String librarian = loan.getReceivedBy() != null ? loan.getReceivedBy().getFullName() : "Desk Librarian";
+            List<LoanItem> items = loanItemRepository.findByLoan_Id(loan.getId());
+            for (LoanItem item : items) {
+                if (item.getStatus() != LoanItemStatus.RETURNED) {
+                    continue;
+                }
+                Book book = item.getCopy().getBook();
+                LocalDateTime itemReturnedAt = item.getReturnedAt() != null ? item.getReturnedAt() : loan.getReturnedAt();
+                String receiptCode = "REC-" + loan.getId() + "-" + (itemReturnedAt != null
+                        ? itemReturnedAt.format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+                        : today.format(DateTimeFormatter.BASIC_ISO_DATE));
+                historyItems.add(new MemberLoansView.HistoryItem(
+                        loan.getId(),
+                        loanCode,
+                        receiptCode,
+                        book.getTitle(),
+                        item.getCopy().getBarcode(),
+                        loan.getBorrowedAt() != null ? loan.getBorrowedAt().toLocalDate() : today,
+                        item.getDueDate() != null ? item.getDueDate() : loan.getDueDate(),
+                        loan.getReturnRequestedAt(),
+                        itemReturnedAt,
+                        librarian,
+                        item.getStatus().name()));
             }
         }
 
@@ -594,6 +625,11 @@ public class MemberLoanServiceImpl implements MemberLoanService {
             loan.setNote(conditionNote.trim());
         }
         loanRepository.save(loan);
+
+        String returnedTitle = loan.getCopy() == null || loan.getCopy().getBook() == null
+                ? null : loan.getCopy().getBook().getTitle();
+        notificationService.notifyLoanReturned(loan, returnedTitle,
+                loan.getCopy() == null ? null : loan.getCopy().getBarcode());
 
         // Nguoi 7 - UC29/UC20: Tao Fine neu tra tre
         fineService.finalizeFine(loan, librarian);

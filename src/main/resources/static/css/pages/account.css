@@ -26,6 +26,7 @@
 .account-card h2 { font: 500 22px/1.5 var(--bn-font-serif); margin-top: 12px; overflow-wrap: anywhere; }
 .account-card-number { font-size: 20px; letter-spacing: 2px; margin: 13px 0 18px; }
 .account-card-status { display: inline-block; background: #ffffff15; border: 1px solid #ffffff30; padding: 5px 10px; border-radius: 30px; font-size: 10px; }
+.account-card .account-membership-help { margin-top: 18px; color: var(--bn-sage-muted); font-size: 11px; line-height: 1.7; }
 .account-card-dates { display: flex; gap: 35px; border-top: 1px solid #ffffff30; padding-top: 21px; margin-top: 24px; }
 .account-card-dates small { display: block; font-size: 9px; color: var(--bn-sage-muted); margin-bottom: 9px; }
 .account-card-dates span { font-size: 12px; }

@@ -1,0 +1,44 @@
+# Build output
+target/
+build/
+*.jar
+*.war
+
+# Secrets & local config (passed in via env_file / environment instead)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+application-local-custom.properties
+application-local-custom.yml
+
+# VCS & IDE
+.git
+.gitignore
+.gitattributes
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.settings/
+.classpath
+.project
+
+# Docker
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Docs & misc (not needed to build the jar)
+docs/
+README.md
+AGENTS.md
+HELP.md
+.claude/
+
+# Runtime data
+uploads/
+logs/
+*.log

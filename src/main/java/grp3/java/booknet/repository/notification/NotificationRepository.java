@@ -17,13 +17,13 @@ import java.util.Optional;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
-    @EntityGraph(attributePaths = {"loan", "loan.copy", "loan.copy.book", "reservation", "reservation.book"})
+    @EntityGraph(attributePaths = {"loan", "loan.copy", "loan.copy.book", "reservation", "reservation.book", "borrowRequest", "fine"})
     List<Notification> findByUser_IdOrderByCreatedAtDescIdDesc(Long userId);
 
-    @EntityGraph(attributePaths = {"loan", "loan.copy", "loan.copy.book", "reservation", "reservation.book"})
+    @EntityGraph(attributePaths = {"loan", "loan.copy", "loan.copy.book", "reservation", "reservation.book", "borrowRequest", "fine"})
     List<Notification> findByUser_IdAndReadFalseOrderByCreatedAtDescIdDesc(Long userId);
 
-    @EntityGraph(attributePaths = {"loan", "loan.copy", "loan.copy.book", "reservation", "reservation.book"})
+    @EntityGraph(attributePaths = {"loan", "loan.copy", "loan.copy.book", "reservation", "reservation.book", "borrowRequest", "fine"})
     List<Notification> findByUser_IdAndTypeInOrderByCreatedAtDescIdDesc(Long userId, Collection<NotificationType> types);
 
     long countByUser_IdAndReadFalse(Long userId);
@@ -39,4 +39,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     boolean existsByUser_IdAndLoan_IdAndType(Long userId, Long loanId, NotificationType type);
 
     boolean existsByUser_IdAndLoan_IdAndTypeAndCreatedAtAfter(Long userId, Long loanId, NotificationType type, LocalDateTime since);
+
+    boolean existsByUser_IdAndBorrowRequest_IdAndType(Long userId, Long requestId, NotificationType type);
+
+    boolean existsByUser_IdAndFine_IdAndType(Long userId, Long fineId, NotificationType type);
 }

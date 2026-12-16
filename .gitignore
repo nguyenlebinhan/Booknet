@@ -36,6 +36,7 @@ build/
 .env
 .env.*
 !.env.example
+deploy/aws-native/demo.env
 application-local-custom.properties
 application-local-custom.yml
 *.pem
@@ -52,3 +53,4 @@ Thumbs.db
 /.agents
 skills-lock.json
 /.codex-artifacts/
+.claude/

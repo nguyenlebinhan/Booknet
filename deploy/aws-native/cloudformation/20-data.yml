@@ -1,0 +1,227 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Booknet (ban thuan AWS) - Stack 2/3: tang du lieu duoc quan ly.
+  RDS MySQL 8.0 o subnet private (mat khau master do RDS tu sinh va tu xoay
+  trong Secrets Manager), Performance Insights, Enhanced Monitoring, export log
+  ra CloudWatch; S3 bucket cho anh bia/avatar (thay EFS - khong can mount,
+  khong can NAT nho S3 Gateway Endpoint o stack foundation).
+  Yeu cau: 10-foundation.yml da deploy xong.
+
+# ==============================================================================
+# PARAMETERS
+# ==============================================================================
+Parameters:
+  ProjectName:
+    Type: String
+    Default: booknet
+
+  DBName:
+    Type: String
+    Default: booknet_db
+    Description: Phai trung voi ten schema trong database/booknet_db.sql.
+
+  DBUsername:
+    Type: String
+    Default: booknet
+    Description: Master user. MySQL khong cho dat 'admin' hay 'root'.
+    AllowedPattern: "[a-zA-Z][a-zA-Z0-9_]*"
+    MinLength: 1
+    MaxLength: 16
+
+  DBInstanceClass:
+    Type: String
+    Default: db.t4g.micro
+    AllowedValues: [db.t4g.micro, db.t4g.small, db.t4g.medium]
+    Description: db.t4g.micro ~0.019 USD/gio - du cho demo.
+
+  DBAllocatedStorage:
+    Type: Number
+    Default: 20
+    MinValue: 20
+    MaxValue: 100
+    Description: >
+      GiB, gp3. LUU Y: storage van bi tinh tien khi instance da stop
+      (~2.8 USD/thang cho 20 GiB), chi mat han khi xoa stack.
+
+  MultiAZ:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      true = standby o AZ thu hai, tu failover, GAP DOI tien. Bat 10 phut truoc
+      demo neu muon demo thu failover, con lai de false.
+
+  EnablePerformanceInsights:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Performance Insights 7 ngay dau mien phi - cong cu doc truy van cham.
+
+  BackupRetentionDays:
+    Type: Number
+    Default: 1
+    MinValue: 0
+    MaxValue: 35
+    Description: >
+      So ngay giu backup tu dong (0 = tat). Demo chi can 1; he thong that nen 7.
+
+Conditions:
+  IsMultiAZ: !Equals [!Ref MultiAZ, "true"]
+  PiOn: !Equals [!Ref EnablePerformanceInsights, "true"]
+
+# ==============================================================================
+# RESOURCES
+# ==============================================================================
+Resources:
+
+  # ---------------------------------------------------------------------------
+  # Security groups cho tang du lieu: chi mo cho security group cua task,
+  # khong mo theo dai IP. Day la cach dung SG lam "firewall theo danh tinh".
+  # ---------------------------------------------------------------------------
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Booknet RDS MySQL
+      VpcId:
+        Fn::ImportValue: !Sub "${ProjectName}-VpcId"
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-sg-db" }]
+
+  DbIngressFromTask:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref DbSecurityGroup
+      IpProtocol: tcp
+      FromPort: 3306
+      ToPort: 3306
+      SourceSecurityGroupId:
+        Fn::ImportValue: !Sub "${ProjectName}-TaskSgId"
+      Description: MySQL chi tu Fargate task
+
+  # ---------------------------------------------------------------------------
+  # RDS MySQL
+  # ---------------------------------------------------------------------------
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Booknet - subnet private cho RDS
+      SubnetIds: !Split
+        - ","
+        - Fn::ImportValue: !Sub "${ProjectName}-PrivateSubnets"
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-db-subnets" }]
+
+  DbParameterGroup:
+    Type: AWS::RDS::DBParameterGroup
+    Properties:
+      Description: Booknet - utf8mb4 cho tieng Viet + timezone VN
+      Family: mysql8.0
+      Parameters:
+        character_set_server: utf8mb4
+        collation_server: utf8mb4_unicode_ci
+        time_zone: "Asia/Bangkok"
+        # Ghi lai truy van cham > 1s de xem trong CloudWatch Logs khi demo.
+        slow_query_log: "1"
+        long_query_time: "1"
+
+  # Role cho Enhanced Monitoring (metric OS cua instance, chu ky 60s).
+  RdsMonitoringRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: monitoring.rds.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    # Demo: xoa stack la xoa sach, khong de lai snapshot ton tien.
+    # He thong that: doi thanh Snapshot.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      DBInstanceIdentifier: !Sub "${ProjectName}-mysql"
+      Engine: mysql
+      EngineVersion: "8.0"
+      DBInstanceClass: !Ref DBInstanceClass
+      AllocatedStorage: !Ref DBAllocatedStorage
+      StorageType: gp3
+      StorageEncrypted: true
+      DBName: !Ref DBName
+      MasterUsername: !Ref DBUsername
+      # Khong co mat khau nao trong template nay: RDS tu sinh, luu vao
+      # Secrets Manager va tu xoay. Task doc truc tiep tu secret do.
+      ManageMasterUserPassword: true
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      DBParameterGroupName: !Ref DbParameterGroup
+      VPCSecurityGroups: [!Ref DbSecurityGroup]
+      PubliclyAccessible: false
+      MultiAZ: !Ref MultiAZ
+      BackupRetentionPeriod: !Ref BackupRetentionDays
+      CopyTagsToSnapshot: true
+      AutoMinorVersionUpgrade: true
+      DeletionProtection: false
+      EnablePerformanceInsights: !Ref EnablePerformanceInsights
+      PerformanceInsightsRetentionPeriod: !If [PiOn, 7, !Ref "AWS::NoValue"]
+      MonitoringInterval: 60
+      MonitoringRoleArn: !GetAtt RdsMonitoringRole.Arn
+      EnableCloudwatchLogsExports: [error, slowquery]
+      Tags:
+        - { Key: Name, Value: !Sub "${ProjectName}-mysql" }
+        - { Key: MultiAZ, Value: !Ref MultiAZ }
+
+  # ---------------------------------------------------------------------------
+  # S3 bucket cho anh bia/avatar (thay EFS) - khong can mount, khong can NAT
+  # nho da co S3 Gateway Endpoint o stack foundation (mien phi, khong qua NAT).
+  # ---------------------------------------------------------------------------
+  UploadsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    Properties:
+      BucketName: !Sub "${ProjectName}-uploads-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      VersioningConfiguration: { Status: Suspended }
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-uploads" }]
+
+# ==============================================================================
+# OUTPUTS
+# ==============================================================================
+Outputs:
+  DbEndpoint:
+    Value: !GetAtt Database.Endpoint.Address
+    Export: { Name: !Sub "${ProjectName}-DbEndpoint" }
+
+  DbPort:
+    Value: !GetAtt Database.Endpoint.Port
+    Export: { Name: !Sub "${ProjectName}-DbPort" }
+
+  DbName:
+    Value: !Ref DBName
+    Export: { Name: !Sub "${ProjectName}-DbName" }
+
+  DbSecretArn:
+    Description: Secret do RDS quan ly, chua username va password.
+    Value: !GetAtt Database.MasterUserSecret.SecretArn
+    Export: { Name: !Sub "${ProjectName}-DbSecretArn" }
+
+  DbInstanceId:
+    Description: Dung cho scripts/up.sh va down.sh (start/stop RDS).
+    Value: !Ref Database
+    Export: { Name: !Sub "${ProjectName}-DbInstanceId" }
+
+  UploadsBucketName:
+    Value: !Ref UploadsBucket
+    Export: { Name: !Sub "${ProjectName}-UploadsBucket" }
+
+  UploadsBucketArn:
+    Value: !GetAtt UploadsBucket.Arn
+    Export: { Name: !Sub "${ProjectName}-UploadsBucketArn" }

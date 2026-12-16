@@ -92,7 +92,6 @@ public class Fine extends BaseEntity {
     @Column(name = "adjustment_note", columnDefinition = "TEXT")
     private String adjustmentNote;
 
-    // ── PayOS Integration (UC20 — QR Auto-Reconciliation) ───────────────────
     /** Unique numeric order code sent to PayOS (≤ 9007199254740991L). */
     @Column(name = "payos_order_code", unique = true)
     private Long payosOrderCode;

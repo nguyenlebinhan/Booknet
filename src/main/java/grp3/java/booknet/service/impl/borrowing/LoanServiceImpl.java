@@ -12,6 +12,7 @@ import grp3.java.booknet.repository.book_service.*;
 import grp3.java.booknet.repository.user.UserRepository;
 import grp3.java.booknet.service.admin.CirculationPolicyService;
 import grp3.java.booknet.service.borrowing.LoanService;
+import grp3.java.booknet.service.notification.NotificationService;
 import grp3.java.booknet.service.reservation.ReservationQueueService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +53,7 @@ public class LoanServiceImpl implements LoanService {
     private final grp3.java.booknet.service.member.MemberEligibilityService memberEligibility;
     private final CirculationPolicyService policyService;
     private final java.time.Clock clock;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional(readOnly = true)
@@ -229,6 +231,8 @@ public class LoanServiceImpl implements LoanService {
         req.setApprovedAt(LocalDateTime.now());
         req.setApprovedBy(librarian);
         borrowRequestRepository.save(req);
+        notificationService.notifyBorrowRequestApproved(req, borrowRequestItemRepository.findByRequest_Id(req.getId()).stream()
+                .map(item -> item.getBook().getTitle()).toList());
     }
 
     @Override
@@ -240,9 +244,36 @@ public class LoanServiceImpl implements LoanService {
             throw new LoanException("Request is not in PENDING status: " + req.getStatus());
         }
 
+        String rejectionText = reason != null && !reason.isBlank() ? reason : "Rejected by librarian";
         req.setStatus(BorrowRequestStatus.REJECTED);
-        req.setRejectionReason(reason != null && !reason.isBlank() ? reason : "Rejected by librarian");
+        req.setRejectionReason(rejectionText);
         borrowRequestRepository.save(req);
+        List<BorrowRequestItem> reqItems = borrowRequestItemRepository.findByRequest_Id(req.getId());
+        notificationService.notifyBorrowRequestRejected(req, reqItems.stream()
+                .map(item -> item.getBook().getTitle()).toList());
+
+        // Cancel matching PENDING reservations created when this borrow request was submitted
+        if (!reqItems.isEmpty()) {
+            List<Reservation> pendingMemberReservations = reservationRepository.findByMember_IdAndStatusIn(
+                    req.getMember().getId(),
+                    List.of(ReservationStatus.PENDING)
+            );
+            LocalDateTime cancelledTime = LocalDateTime.now();
+            for (BorrowRequestItem rItem : reqItems) {
+                Long bookId = rItem.getBook().getId();
+                for (Reservation res : pendingMemberReservations) {
+                    if (res.getStatus() == ReservationStatus.PENDING
+                            && res.getBook() != null
+                            && Objects.equals(res.getBook().getId(), bookId)) {
+                        res.setStatus(ReservationStatus.CANCELLED);
+                        res.setCancelledAt(cancelledTime);
+                        res.setNotes("Borrow request rejected: " + rejectionText);
+                        reservationRepository.save(res);
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -369,6 +400,7 @@ public class LoanServiceImpl implements LoanService {
             req.setApprovedBy(librarian);
         }
         borrowRequestRepository.save(req);
+        notificationService.notifyLoanCheckedOut(loan, reqItems.stream().map(item -> item.getBook().getTitle()).toList());
 
         // Mark matching active reservations for this member & books as FULFILLED
         List<Reservation> activeMemberReservations = reservationRepository.findByMember_IdAndStatusIn(
@@ -491,7 +523,10 @@ public class LoanServiceImpl implements LoanService {
                     .finalizedAt(receiveTime)
                     .finalizedBy(librarian)
                     .build();
-            fineRepository.save(fine);
+            Fine savedOverdue = fineRepository.save(fine);
+            savedOverdue.setFineCode("FN-" + receiveTime.getYear() + "-" + String.format("%04d", savedOverdue.getId()));
+            savedOverdue = fineRepository.save(savedOverdue);
+            notificationService.notifyFineCreated(savedOverdue);
         }
         if (damageFine.compareTo(BigDecimal.ZERO) > 0) {
             Fine fine = Fine.builder()
@@ -503,7 +538,10 @@ public class LoanServiceImpl implements LoanService {
                     .finalizedAt(receiveTime)
                     .finalizedBy(librarian)
                     .build();
-            fineRepository.save(fine);
+            Fine savedDamage = fineRepository.save(fine);
+            savedDamage.setFineCode("FN-" + receiveTime.getYear() + "-" + String.format("%04d", savedDamage.getId()));
+            savedDamage = fineRepository.save(savedDamage);
+            notificationService.notifyFineCreated(savedDamage);
         }
 
         String receiptCode = "RR-" + receiveTime.format(DateTimeFormatter.ofPattern("yyyyMMdd")) + "-" + String.format("%04d", (int)(Math.random() * 9000) + 1000);
@@ -534,6 +572,8 @@ public class LoanServiceImpl implements LoanService {
                 .build();
         returnReceiptItemRepository.save(rItem);
         receipt.addItem(rItem);
+
+        notificationService.notifyLoanReturned(loan, copy.getBook().getTitle(), copy.getBarcode());
 
         return mapToReceiptView(receipt);
     }
@@ -607,6 +647,7 @@ public class LoanServiceImpl implements LoanService {
                 .memberPhone(req.getMember().getPhone())
                 .memberCode(req.getMember().getMemberCode())
                 .requestDate(req.getRequestDate())
+                .approvedAt(req.getApprovedAt())
                 .status(req.getStatus())
                 .bookTitles(titles)
                 .bookIds(bookIds)

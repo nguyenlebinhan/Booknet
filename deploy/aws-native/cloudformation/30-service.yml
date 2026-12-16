@@ -1,0 +1,796 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Booknet (ban thuan AWS) - Stack 3/3: tang chay va quan sat.
+  ACM (chung chi TLS tu dong xac thuc qua Route 53), Application Load Balancer
+  (HTTP -> HTTPS redirect, sticky session), ECS Fargate (task o subnet private,
+  secret inject tu Secrets Manager, log ra CloudWatch), task seeder
+  nap du lieu mau, CloudWatch alarm + dashboard.
+  Yeu cau: 10-foundation.yml, 20-data.yml da deploy va image da push len ECR.
+
+# ==============================================================================
+# PARAMETERS
+# ==============================================================================
+Parameters:
+  ProjectName:
+    Type: String
+    Default: booknet
+
+  ImageTag:
+    Type: String
+    Default: latest
+    Description: Tag image ung dung trong ECR (scripts/push-image.sh day len).
+
+  SeederImageTag:
+    Type: String
+    Default: seeder
+    Description: Tag image nap du lieu mau (mysql client + file dump).
+
+  TaskCpu:
+    Type: String
+    Default: "1024"
+    AllowedValues: ["256", "512", "1024", "2048"]
+    Description: 1024 = 1 vCPU. Demo nen de 1024 cho app len nhanh.
+
+  TaskMemory:
+    Type: String
+    Default: "2048"
+    AllowedValues: ["512", "1024", "2048", "3072", "4096"]
+    Description: MiB. JVM lay 75% so nay (JAVA_OPTS trong Dockerfile).
+
+  DesiredCount:
+    Type: Number
+    Default: 1
+    MinValue: 0
+    MaxValue: 2
+    Description: >
+      GIU O 1. Booknet luu session dang nhap trong RAM cua JVM nen task thu hai
+      se lam nguoi dung bi dang xuat ngau nhien (sticky session chi giam bot,
+      khong giai quyet). Muon scale that thi phai chuyen session sang Redis.
+      scripts/down.sh dat ve 0 de ngung tien Fargate sau demo.
+
+  DomainName:
+    Type: String
+    Default: ""
+    Description: >
+      Vi du booknet.example.com. De trong = chay HTTP qua ten DNS cua ALB
+      (Google OAuth se KHONG hoat dong vi Google bat buoc HTTPS + domain thuc).
+
+  CertificateArn:
+    Type: String
+    Default: ""
+    Description: >
+      ARN chung chi ACM, lay tu output CertificateArn cua 10-foundation.yml
+      (scripts/up.sh tu doc gia tri nay). De trong = chay HTTP.
+
+  HostedZoneId:
+    Type: String
+    Default: ""
+    Description: >
+      ID hosted zone Route 53. Co gia tri thi stack tu tao alias record type A
+      tro domain ve ALB.
+
+  DdlAuto:
+    Type: String
+    Default: update
+    AllowedValues: [update, validate, none]
+    Description: Hibernate. update cho lan dau, validate khi schema da on dinh.
+
+  MailHost:
+    Type: String
+    Default: smtp.gmail.com
+    Description: >
+      SMTP gui mail xac thuc tai khoan. Gmail App Password la nhanh nhat.
+      Dung Amazon SES thi doi thanh email-smtp.<region>.amazonaws.com va nho
+      SES sandbox chi gui duoc toi dia chi da verify.
+
+  MailPort:
+    Type: String
+    Default: "587"
+
+  LogRetentionDays:
+    Type: Number
+    Default: 7
+    Description: CloudWatch Logs giu bao nhieu ngay.
+
+  ContainerInsights:
+    Type: String
+    Default: enabled
+    AllowedValues: [enabled, enhanced, disabled]
+    Description: >
+      Metric chi tiet cho ECS. 'enhanced' co metric theo tung container nhung
+      dat hon. Demo vai gio thi khong dang ke.
+
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Email nhan alarm (nho bam link xac nhan SNS). De trong = chi tao alarm.
+
+  EnableAlbAccessLogs:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Phai deploy 10-foundation.yml voi EnableAlbAccessLogs=true truoc.
+
+Conditions:
+  # Co domain VA co chung chi thi moi bat HTTPS duoc.
+  HasDomain: !And
+    - !Not [!Equals [!Ref DomainName, ""]]
+    - !Not [!Equals [!Ref CertificateArn, ""]]
+  HasDns: !And
+    - !Not [!Equals [!Ref DomainName, ""]]
+    - !Not [!Equals [!Ref HostedZoneId, ""]]
+  HasAlert: !Not [!Equals [!Ref AlertEmail, ""]]
+  AlbLogsOn: !Equals [!Ref EnableAlbAccessLogs, "true"]
+
+# ==============================================================================
+# RESOURCES
+# ==============================================================================
+Resources:
+
+  # ---------------------------------------------------------------------------
+  # Application Load Balancer
+  # ---------------------------------------------------------------------------
+  LoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: !Sub "${ProjectName}-alb"
+      Type: application
+      Scheme: internet-facing
+      IpAddressType: ipv4
+      SecurityGroups:
+        - Fn::ImportValue: !Sub "${ProjectName}-AlbSgId"
+      Subnets: !Split
+        - ","
+        - Fn::ImportValue: !Sub "${ProjectName}-PublicSubnets"
+      LoadBalancerAttributes: !If
+        - AlbLogsOn
+        - - { Key: idle_timeout.timeout_seconds, Value: "60" }
+          - { Key: routing.http2.enabled, Value: "true" }
+          - { Key: access_logs.s3.enabled, Value: "true" }
+          - Key: access_logs.s3.bucket
+            Value:
+              Fn::ImportValue: !Sub "${ProjectName}-AlbLogsBucket"
+          - { Key: access_logs.s3.prefix, Value: !Ref ProjectName }
+        - - { Key: idle_timeout.timeout_seconds, Value: "60" }
+          - { Key: routing.http2.enabled, Value: "true" }
+      Tags: [{ Key: Name, Value: !Sub "${ProjectName}-alb" }]
+
+  TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub "${ProjectName}-tg"
+      VpcId:
+        Fn::ImportValue: !Sub "${ProjectName}-VpcId"
+      Protocol: HTTP
+      Port: 8080
+      TargetType: ip
+      # Du an khong co Spring Boot Actuator, nen lay trang chu lam health check.
+      # Trang chu co truy van DB nen day la health check that su co y nghia.
+      HealthCheckProtocol: HTTP
+      HealthCheckPath: /
+      HealthCheckIntervalSeconds: 30
+      HealthCheckTimeoutSeconds: 10
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 5
+      Matcher: { HttpCode: "200" }
+      TargetGroupAttributes:
+        - { Key: deregistration_delay.timeout_seconds, Value: "30" }
+        - { Key: stickiness.enabled, Value: "true" }
+        - { Key: stickiness.type, Value: lb_cookie }
+        - { Key: stickiness.lb_cookie.duration_seconds, Value: "86400" }
+
+  # Co domain: 80 chuyen huong 301 sang 443. Khong co domain: 80 forward thang.
+  HttpListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Protocol: HTTP
+      Port: 80
+      DefaultActions: !If
+        - HasDomain
+        - - Type: redirect
+            RedirectConfig:
+              Protocol: HTTPS
+              Port: "443"
+              Host: "#{host}"
+              Path: "/#{path}"
+              Query: "#{query}"
+              StatusCode: HTTP_301
+        - - Type: forward
+            TargetGroupArn: !Ref TargetGroup
+
+  HttpsListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Condition: HasDomain
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Protocol: HTTPS
+      Port: 443
+      Certificates: [{ CertificateArn: !Ref CertificateArn }]
+      SslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref TargetGroup
+
+  # Alias record (type A) tro domain ve ALB - khong tinh tien truy van alias.
+  DnsRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: HasDns
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref DomainName
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt LoadBalancer.DNSName
+        HostedZoneId: !GetAtt LoadBalancer.CanonicalHostedZoneID
+        EvaluateTargetHealth: true
+
+  # ---------------------------------------------------------------------------
+  # Logging
+  # ---------------------------------------------------------------------------
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/ecs/${ProjectName}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  ExecLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/ecs/${ProjectName}/exec"
+      RetentionInDays: !Ref LogRetentionDays
+
+  # ---------------------------------------------------------------------------
+  # IAM: tach ro 2 role - mot cho ECS agent, mot cho ung dung
+  # ---------------------------------------------------------------------------
+  # Role cua ECS agent: keo image, doc secret, ghi log - truoc khi container chay.
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-ecs-execution"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: read-booknet-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - Fn::ImportValue: !Sub "${ProjectName}-DbSecretArn"
+                  - Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+
+  # Role cua chinh ung dung khi dang chay: S3CoverImageStorage (profile prod)
+  # + mo shell bang ECS Exec.
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-ecs-task"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: s3-uploads-access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource:
+                  Fn::Sub:
+                    - "${BucketArn}/*"
+                    - BucketArn:
+                        Fn::ImportValue: !Sub "${ProjectName}-UploadsBucketArn"
+        - PolicyName: ecs-exec
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: "*"
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogGroups]
+                Resource: "*"
+
+  # ---------------------------------------------------------------------------
+  # ECS cluster
+  # ---------------------------------------------------------------------------
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub "${ProjectName}-cluster"
+      ClusterSettings:
+        - { Name: containerInsights, Value: !Ref ContainerInsights }
+      Configuration:
+        ExecuteCommandConfiguration:
+          Logging: OVERRIDE
+          LogConfiguration:
+            CloudWatchLogGroupName: !Ref ExecLogGroup
+      CapacityProviders: [FARGATE, FARGATE_SPOT]
+      DefaultCapacityProviderStrategy:
+        - { CapacityProvider: FARGATE, Weight: 1, Base: 1 }
+
+  # ---------------------------------------------------------------------------
+  # Task definition cua ung dung
+  # ---------------------------------------------------------------------------
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${ProjectName}-app"
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: !Ref TaskCpu
+      Memory: !Ref TaskMemory
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      ContainerDefinitions:
+        - Name: app
+          Essential: true
+          Image: !Sub
+            - "${Repo}:${ImageTag}"
+            - Repo:
+                Fn::ImportValue: !Sub "${ProjectName}-RepoUri"
+          PortMappings: [{ ContainerPort: 8080, Protocol: tcp }]
+          StopTimeout: 30
+          LinuxParameters: { InitProcessEnabled: true }
+          HealthCheck:
+            Command: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080' || exit 1"]
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 120
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: app
+          Environment:
+            - { Name: SPRING_PROFILES_ACTIVE, Value: prod }
+            - { Name: PORT, Value: "8080" }
+            - { Name: TZ, Value: Asia/Ho_Chi_Minh }
+            # sslMode=REQUIRED: ma hoa duong truyen toi RDS ma khong can nhung
+            # CA bundle vao image.
+            - Name: BOOKNET_DB_URL
+              Value: !Sub
+                - "jdbc:mysql://${Host}:${Port}/${Name}?sslMode=REQUIRED&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8"
+                - Host:
+                    Fn::ImportValue: !Sub "${ProjectName}-DbEndpoint"
+                  Port:
+                    Fn::ImportValue: !Sub "${ProjectName}-DbPort"
+                  Name:
+                    Fn::ImportValue: !Sub "${ProjectName}-DbName"
+            - { Name: DB_DDL_AUTO, Value: !Ref DdlAuto }
+            - { Name: DB_SHOW_SQL, Value: "false" }
+            # Link trong email xac thuc va redirect cua PayOS phai la dia chi cong khai.
+            - Name: APP_BASE_URL
+              Value: !If [HasDomain, !Sub "https://${DomainName}", !Sub "http://${LoadBalancer.DNSName}"]
+            - Name: PAYOS_BASE_URL
+              Value: !If [HasDomain, !Sub "https://${DomainName}", !Sub "http://${LoadBalancer.DNSName}"]
+            - Name: COOKIE_SECURE
+              Value: !If [HasDomain, "true", "false"]
+            - { Name: BOOKNET_COVER_STORAGE_PATH, Value: /app/uploads/covers }
+            - { Name: BOOKNET_AVATARS_STORAGE_PATH, Value: /app/uploads/avatars }
+            # Doc boi S3CoverImageStorage (profile prod) - xem 20-data.yml UploadsBucket.
+            - Name: BOOKNET_UPLOADS_BUCKET
+              Value:
+                Fn::ImportValue: !Sub "${ProjectName}-UploadsBucket"
+            - { Name: MAIL_HOST, Value: !Ref MailHost }
+            - { Name: MAIL_PORT, Value: !Ref MailPort }
+            - { Name: MAIL_AUTH, Value: "true" }
+            - { Name: MAIL_STARTTLS, Value: "true" }
+          Secrets:
+            # Lay dung 1 khoa trong JSON cua secret bang cu phap ":key::"
+            - Name: BOOKNET_DB_USER
+              ValueFrom: !Sub
+                - "${Arn}:username::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-DbSecretArn"
+            - Name: BOOKNET_DB_PASS
+              ValueFrom: !Sub
+                - "${Arn}:password::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-DbSecretArn"
+            - Name: GOOGLE_CLIENT_ID
+              ValueFrom: !Sub
+                - "${Arn}:GOOGLE_CLIENT_ID::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+            - Name: GOOGLE_CLIENT_SECRET
+              ValueFrom: !Sub
+                - "${Arn}:GOOGLE_CLIENT_SECRET::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+            - Name: GEMINI_API_KEY
+              ValueFrom: !Sub
+                - "${Arn}:GEMINI_API_KEY::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+            - Name: PAYOS_CLIENT_ID
+              ValueFrom: !Sub
+                - "${Arn}:PAYOS_CLIENT_ID::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+            - Name: PAYOS_API_KEY
+              ValueFrom: !Sub
+                - "${Arn}:PAYOS_API_KEY::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+            - Name: PAYOS_CHECKSUM_KEY
+              ValueFrom: !Sub
+                - "${Arn}:PAYOS_CHECKSUM_KEY::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+            - Name: MAIL_USERNAME
+              ValueFrom: !Sub
+                - "${Arn}:MAIL_USERNAME::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+            - Name: MAIL_PASSWORD
+              ValueFrom: !Sub
+                - "${Arn}:MAIL_PASSWORD::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+            - Name: BOOKNET_REMEMBER_ME_KEY
+              ValueFrom: !Sub
+                - "${Arn}:BOOKNET_REMEMBER_ME_KEY::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-AppSecretsArn"
+
+  # ---------------------------------------------------------------------------
+  # Task definition nap du lieu mau (chay 1 lan bang scripts/seed-db.sh)
+  # ---------------------------------------------------------------------------
+  SeederTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${ProjectName}-seeder"
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "512"
+      Memory: "1024"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      ContainerDefinitions:
+        - Name: seeder
+          Essential: true
+          Image: !Sub
+            - "${Repo}:${SeederImageTag}"
+            - Repo:
+                Fn::ImportValue: !Sub "${ProjectName}-RepoUri"
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: seeder
+          Environment:
+            - Name: DB_HOST
+              Value:
+                Fn::ImportValue: !Sub "${ProjectName}-DbEndpoint"
+            - Name: DB_PORT
+              Value:
+                Fn::ImportValue: !Sub "${ProjectName}-DbPort"
+            - Name: DB_NAME
+              Value:
+                Fn::ImportValue: !Sub "${ProjectName}-DbName"
+          Secrets:
+            - Name: DB_USER
+              ValueFrom: !Sub
+                - "${Arn}:username::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-DbSecretArn"
+            - Name: DB_PASS
+              ValueFrom: !Sub
+                - "${Arn}:password::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-DbSecretArn"
+
+  # Task tam, dung lai image seeder (da co mysql client) nhung chi "sleep" va
+  # bat ECS Exec, de mo shell mysql thang vao RDS lam DML/DDL thu cong ma
+  # khong can public DB hay bastion. KHONG dung de seed tu dong (xem o tren).
+  DbShellTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${ProjectName}-db-shell"
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "512"
+      Memory: "1024"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      ContainerDefinitions:
+        - Name: db-shell
+          Essential: true
+          Image: !Sub
+            - "${Repo}:${SeederImageTag}"
+            - Repo:
+                Fn::ImportValue: !Sub "${ProjectName}-RepoUri"
+          EntryPoint: ["sleep"]
+          Command: ["3600"]
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: db-shell
+          Environment:
+            - Name: DB_HOST
+              Value:
+                Fn::ImportValue: !Sub "${ProjectName}-DbEndpoint"
+            - Name: DB_PORT
+              Value:
+                Fn::ImportValue: !Sub "${ProjectName}-DbPort"
+            - Name: DB_NAME
+              Value:
+                Fn::ImportValue: !Sub "${ProjectName}-DbName"
+          Secrets:
+            - Name: DB_USER
+              ValueFrom: !Sub
+                - "${Arn}:username::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-DbSecretArn"
+            - Name: DB_PASS
+              ValueFrom: !Sub
+                - "${Arn}:password::"
+                - Arn:
+                    Fn::ImportValue: !Sub "${ProjectName}-DbSecretArn"
+
+  # ---------------------------------------------------------------------------
+  # ECS service
+  # ---------------------------------------------------------------------------
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: HttpListener
+    Properties:
+      ServiceName: !Sub "${ProjectName}-service"
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref TaskDefinition
+      LaunchType: FARGATE
+      PlatformVersion: LATEST
+      DesiredCount: !Ref DesiredCount
+      EnableExecuteCommand: true
+      PropagateTags: SERVICE
+      # Spring Boot can thoi gian khoi dong truoc khi health check tinh diem.
+      HealthCheckGracePeriodSeconds: 300
+      DeploymentConfiguration:
+        # Chi 1 task nen cho phep xuong 0% trong luc deploy (khong can gap doi tai nguyen).
+        MinimumHealthyPercent: 0
+        MaximumPercent: 200
+        DeploymentCircuitBreaker: { Enable: true, Rollback: true }
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          # Task o subnet PRIVATE, khong co IP public - ra Internet qua NAT.
+          AssignPublicIp: DISABLED
+          Subnets: !Split
+            - ","
+            - Fn::ImportValue: !Sub "${ProjectName}-PrivateSubnets"
+          SecurityGroups:
+            - Fn::ImportValue: !Sub "${ProjectName}-TaskSgId"
+      LoadBalancers:
+        - { ContainerName: app, ContainerPort: 8080, TargetGroupArn: !Ref TargetGroup }
+
+  # ---------------------------------------------------------------------------
+  # Quan sat: SNS + alarm + dashboard
+  # ---------------------------------------------------------------------------
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Condition: HasAlert
+    Properties:
+      TopicName: !Sub "${ProjectName}-alerts"
+      Subscription: [{ Protocol: email, Endpoint: !Ref AlertEmail }]
+
+  Alb5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-alb-5xx"
+      AlarmDescription: ALB tra ve loi 5XX - ung dung dang loi
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_ELB_5XX_Count
+      Dimensions:
+        - { Name: LoadBalancer, Value: !GetAtt LoadBalancer.LoadBalancerFullName }
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlert, [!Ref AlertTopic], !Ref "AWS::NoValue"]
+
+  LatencyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-latency"
+      AlarmDescription: Thoi gian phan hoi trung binh > 3 giay
+      Namespace: AWS/ApplicationELB
+      MetricName: TargetResponseTime
+      Dimensions:
+        - { Name: LoadBalancer, Value: !GetAtt LoadBalancer.LoadBalancerFullName }
+      Statistic: Average
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 3
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlert, [!Ref AlertTopic], !Ref "AWS::NoValue"]
+
+  UnhealthyTargetAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-unhealthy-target"
+      AlarmDescription: Task khong pass health check
+      Namespace: AWS/ApplicationELB
+      MetricName: UnHealthyHostCount
+      Dimensions:
+        - { Name: LoadBalancer, Value: !GetAtt LoadBalancer.LoadBalancerFullName }
+        - { Name: TargetGroup, Value: !GetAtt TargetGroup.TargetGroupFullName }
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlert, [!Ref AlertTopic], !Ref "AWS::NoValue"]
+
+  EcsCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-ecs-cpu"
+      AlarmDescription: CPU cua service > 85%
+      Namespace: AWS/ECS
+      MetricName: CPUUtilization
+      Dimensions:
+        - { Name: ClusterName, Value: !Ref Cluster }
+        - { Name: ServiceName, Value: !GetAtt Service.Name }
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 85
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlert, [!Ref AlertTopic], !Ref "AWS::NoValue"]
+
+  RdsCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-rds-cpu"
+      AlarmDescription: CPU cua RDS > 85%
+      Namespace: AWS/RDS
+      MetricName: CPUUtilization
+      Dimensions:
+        - Name: DBInstanceIdentifier
+          Value:
+            Fn::ImportValue: !Sub "${ProjectName}-DbInstanceId"
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 85
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasAlert, [!Ref AlertTopic], !Ref "AWS::NoValue"]
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub "${ProjectName}-demo"
+      DashboardBody: !Sub
+        - |
+          {
+            "widgets": [
+              { "type": "metric", "x": 0, "y": 0, "width": 12, "height": 6,
+                "properties": {
+                  "title": "ALB - requests & HTTP codes",
+                  "region": "${AWS::Region}",
+                  "stat": "Sum", "period": 60,
+                  "metrics": [
+                    [ "AWS/ApplicationELB", "RequestCount", "LoadBalancer", "${AlbName}" ],
+                    [ ".", "HTTPCode_Target_2XX_Count", ".", "." ],
+                    [ ".", "HTTPCode_Target_4XX_Count", ".", "." ],
+                    [ ".", "HTTPCode_Target_5XX_Count", ".", "." ],
+                    [ ".", "HTTPCode_ELB_5XX_Count", ".", "." ]
+                  ]
+                }
+              },
+              { "type": "metric", "x": 12, "y": 0, "width": 12, "height": 6,
+                "properties": {
+                  "title": "ALB - response time (p50/p90/p99)",
+                  "region": "${AWS::Region}", "period": 60,
+                  "metrics": [
+                    [ "AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", "${AlbName}", { "stat": "p50" } ],
+                    [ "...", { "stat": "p90" } ],
+                    [ "...", { "stat": "p99" } ]
+                  ]
+                }
+              },
+              { "type": "metric", "x": 0, "y": 6, "width": 12, "height": 6,
+                "properties": {
+                  "title": "ECS Fargate - CPU & Memory (%)",
+                  "region": "${AWS::Region}", "stat": "Average", "period": 60,
+                  "metrics": [
+                    [ "AWS/ECS", "CPUUtilization", "ClusterName", "${ClusterName}", "ServiceName", "${ServiceName}" ],
+                    [ ".", "MemoryUtilization", ".", ".", ".", "." ]
+                  ]
+                }
+              },
+              { "type": "metric", "x": 12, "y": 6, "width": 12, "height": 6,
+                "properties": {
+                  "title": "RDS MySQL - CPU, connections, read/write latency",
+                  "region": "${AWS::Region}", "stat": "Average", "period": 60,
+                  "metrics": [
+                    [ "AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", "${DbId}" ],
+                    [ ".", "DatabaseConnections", ".", "." ],
+                    [ ".", "ReadLatency", ".", ".", { "yAxis": "right" } ],
+                    [ ".", "WriteLatency", ".", ".", { "yAxis": "right" } ]
+                  ]
+                }
+              },
+              { "type": "log", "x": 0, "y": 12, "width": 24, "height": 6,
+                "properties": {
+                  "title": "Log ung dung (loc WARN/ERROR)",
+                  "region": "${AWS::Region}",
+                  "query": "SOURCE '${LogGroupName}' | fields @timestamp, @message | filter @message like /(WARN|ERROR|Exception)/ | sort @timestamp desc | limit 50"
+                }
+              }
+            ]
+          }
+        - AlbName: !GetAtt LoadBalancer.LoadBalancerFullName
+          ClusterName: !Ref Cluster
+          ServiceName: !GetAtt Service.Name
+          LogGroupName: !Ref LogGroup
+          DbId:
+            Fn::ImportValue: !Sub "${ProjectName}-DbInstanceId"
+
+# ==============================================================================
+# OUTPUTS
+# ==============================================================================
+Outputs:
+  ApplicationUrl:
+    Description: Dia chi cong khai cua Booknet.
+    Value: !If [HasDomain, !Sub "https://${DomainName}", !Sub "http://${LoadBalancer.DNSName}"]
+
+  LoadBalancerDnsName:
+    Value: !GetAtt LoadBalancer.DNSName
+
+  ClusterName:
+    Value: !Ref Cluster
+    Export: { Name: !Sub "${ProjectName}-ClusterName" }
+
+  ServiceName:
+    Value: !GetAtt Service.Name
+    Export: { Name: !Sub "${ProjectName}-ServiceName" }
+
+  SeederTaskDefinition:
+    Value: !Ref SeederTaskDefinition
+    Export: { Name: !Sub "${ProjectName}-SeederTaskDef" }
+
+  DbShellTaskDefinition:
+    Value: !Ref DbShellTaskDefinition
+    Export: { Name: !Sub "${ProjectName}-DbShellTaskDef" }
+
+  LogsCommand:
+    Description: Xem log truc tiep khi demo.
+    Value: !Sub "aws logs tail /ecs/${ProjectName} --follow --since 10m"
+
+  ShellCommand:
+    Description: Mo shell trong container dang chay (ECS Exec).
+    Value: !Sub "aws ecs execute-command --cluster ${Cluster} --service ${ProjectName}-service --container app --interactive --command /bin/bash"
+
+  DashboardUrl:
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards:name=${ProjectName}-demo"

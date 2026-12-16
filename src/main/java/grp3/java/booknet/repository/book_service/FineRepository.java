@@ -61,12 +61,16 @@ public interface FineRepository extends JpaRepository<Fine, Long> {
 
     // ── Search & Filter cho Librarian / Admin (UC29) ──────────────────────
     @Query("""
-        SELECT f FROM Fine f
+        SELECT DISTINCT f FROM Fine f
+        JOIN FETCH f.member m
+        LEFT JOIN FETCH f.loan l
+        LEFT JOIN FETCH l.copy c
+        LEFT JOIN FETCH c.book
         WHERE (:status IS NULL OR f.status = :status)
           AND (:keyword IS NULL OR :keyword = ''
-               OR LOWER(f.member.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
-               OR LOWER(f.member.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
-               OR LOWER(f.member.memberCode) LIKE LOWER(CONCAT('%', :keyword, '%'))
+               OR LOWER(m.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+               OR LOWER(m.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
+               OR LOWER(m.memberCode) LIKE LOWER(CONCAT('%', :keyword, '%'))
                OR LOWER(f.fineCode) LIKE LOWER(CONCAT('%', :keyword, '%')))
         ORDER BY f.createdAt DESC
         """)

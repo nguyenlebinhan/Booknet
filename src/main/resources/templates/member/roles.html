@@ -12,6 +12,8 @@
 <body>
 <div class="admin-shell ad-shell" th:with="activePage='roles'">
   <aside th:replace="~{admin/fragments/dashboard :: sidebar}"></aside>
+  <div class="mg-workspace">
+  <header th:replace="~{member/fragments :: topbar(section='Roles & permissions')}"></header>
   <main class="ad-page" id="main-content">
     <p class="ad-crumb">Administration / Roles &amp; permissions</p>
     <h1>Roles &amp; permissions</h1>
@@ -29,6 +31,7 @@
       </table>
     </div>
   </main>
+  </div>
 </div>
 </body>
 </html>

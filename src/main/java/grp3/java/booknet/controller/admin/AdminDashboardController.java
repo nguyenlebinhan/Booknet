@@ -30,7 +30,6 @@ public class AdminDashboardController {
     public String dashboard(Authentication authentication, Model model) {
         model.addAttribute("dashboard", dashboardService.getSummary());
         model.addAttribute("adminName", displayName(authentication));
-        model.addAttribute("adminEmail", email(authentication));
         model.addAttribute("activePage", "dashboard");
         model.addAttribute("snapshotAt", LocalDateTime.now().format(SNAPSHOT_FORMAT));
 
@@ -58,14 +57,4 @@ public class AdminDashboardController {
         return authentication.getName();
     }
 
-    private static String email(Authentication authentication) {
-        Object principal = authentication.getPrincipal();
-        if (principal instanceof CustomUserDetails localUser) {
-            return localUser.getEmail();
-        }
-        if (principal instanceof CustomOAuth2User googleUser) {
-            return googleUser.getEmail();
-        }
-        return authentication.getName();
-    }
 }

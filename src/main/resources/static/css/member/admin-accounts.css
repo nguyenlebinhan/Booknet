@@ -106,7 +106,7 @@ h1{font-size:30px}
 .ad-card{overflow-wrap:anywhere}
 /* Shared administration navigation and comfortable form spacing. */
 .ad-shell { align-items: start; }
-.ad-shell > .ad-page { width: 100%; min-width: 0; }
+.ad-shell .ad-page { width: 100%; min-width: 0; }
 .ad-shell .admin-nav-group h2 { font-family: var(--bn-font-sans); }
 .ad-page form > .ad-button { margin-top: 16px; }
 .ad-page [data-confirm] { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }

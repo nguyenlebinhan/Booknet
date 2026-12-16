@@ -18,6 +18,7 @@ public class MemberCardService {
     private final UserRepository users;
     private final MemberCardRepository cards;
     private final Clock clock;
+    private final grp3.java.booknet.service.notification.NotificationService notifications;
 
     /** Called only by trusted registration flows inside their transaction. */
     @Transactional
@@ -75,5 +76,6 @@ public class MemberCardService {
         card.setIssuedOn(today);
         card.setExpiresOn(form.expiresOn());
         card.setActivatedBy(actorId);
+        notifications.notifyCardActivated(user);
     }
 }

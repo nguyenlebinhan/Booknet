@@ -87,6 +87,19 @@ Parameters:
     Type: String
     Default: "587"
 
+  ContactToEmail:
+    Type: String
+    Default: ""
+    Description: >
+      Hop thu nhan tin nhan tu form /contact (app.contact.mail-to).
+
+  MailFrom:
+    Type: String
+    Default: ""
+    Description: >
+      Hop thu nhan tin nhan tu form /contact (app.contact.mail-from).
+
+
   LogRetentionDays:
     Type: Number
     Default: 7
@@ -396,6 +409,8 @@ Resources:
             - { Name: MAIL_PORT, Value: !Ref MailPort }
             - { Name: MAIL_AUTH, Value: "true" }
             - { Name: MAIL_STARTTLS, Value: "true" }
+            - { Name: CONTACT_TO, Value: !Ref ContactToEmail }
+            - { Name: MAIL_FROM, Value: !Ref MailFrom }
           Secrets:
             # Lay dung 1 khoa trong JSON cua secret bang cu phap ":key::"
             - Name: BOOKNET_DB_USER

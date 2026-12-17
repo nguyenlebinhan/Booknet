@@ -23,6 +23,9 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
+
 @Slf4j
 @Controller
 @RequestMapping("/admin/books/{bookId}/copies")
@@ -95,8 +98,8 @@ public class AdminBookCopyController {
             BookCopy saved = bookCopyService.createCopy(bookId, form);
             String message = "Book copy created. Barcode: " + saved.getBarcode();
             if (saved.getStatus() == CopyStatus.AVAILABLE) {
-                java.util.Optional<Reservation> assigned = reservationQueueService
-                        .assignCopyToNextPendingReservation(saved, java.time.LocalDateTime.now());
+                Optional<Reservation> assigned = reservationQueueService
+                        .assignCopyToNextPendingReservation(saved, LocalDateTime.now());
                 if (assigned.isPresent()) {
                     message = "Book copy created (" + saved.getBarcode()
                             + ") and held for waiting reservation " + assigned.get().displayCode() + ".";

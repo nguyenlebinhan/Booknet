@@ -58,6 +58,8 @@ aws cloudformation deploy \
       DdlAuto="${DDL_AUTO:-update}" \
       MailHost="${MAIL_HOST:-smtp.gmail.com}" \
       MailPort="${MAIL_PORT:-587}" \
+      ContactToEmail="${CONTACT_TO:-}" \
+      MailFrom="${MAIL_FROM:-}" \
       ContainerInsights="${CONTAINER_INSIGHTS:-enabled}" \
       AlertEmail="${ALERT_EMAIL:-}" \
       EnableAlbAccessLogs="${ENABLE_ALB_ACCESS_LOGS:-false}"
